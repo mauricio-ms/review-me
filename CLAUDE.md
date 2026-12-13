@@ -67,7 +67,7 @@ layer and `lib.rs` is the module list + `invoke_handler!`. Each command is **sta
 it receives `repo` (the repo root path), opens the repo fresh via `repo::open` (cheap
 with libgit2), and returns. The one exception is `xref/`, which caches a parsed
 symbol index per language in a global `Mutex`.
-- `repo.rs` open/validate, `RepoInfo` (incl. `review_branch_ref`, the branch the UI starts reviewing). `branches.rs` local/remote ref discovery + `resolve()` → (base tip, target tip, merge base).
+- `repo.rs` open/validate, `RepoInfo` (incl. `review_branch_ref`, the branch the UI starts reviewing). `project_discovery.rs` Projectile-style git repo/worktree scanner (stops at first `.git`, skips hidden/noise dirs and symlink cycles) + nucleo fuzzy ranking. `repo_library.rs` `repo-library.json` persistence for recent repos, search roots (`searchPaths`), cached `discovered` projects, and `ignoredPaths`. `branches.rs` local/remote ref discovery + `resolve()` → (base tip, target tip, merge base).
 - `commits.rs` `list(repo, ref, skip, limit)` → a newest-first page of `CommitInfo`s, each with its ref `Decoration`s (filled by `list` only), and `resolve(repo, rev)` → (oid, **first** parent oid, info, full message). Any revision resolves (full oid, abbreviation, `HEAD~2`), but only full oids may reach a `DiffSpec`/`ReviewScope`.
 - `diff.rs` `compute(repo, &DiffSpec)` → `DiffSummary { comparison, files }` (`ChangedFile`/`Hunk`/`DiffLine`). See "Comparisons" below.
 - `revision.rs` `ProjectSource` (worktree | commit) and tree-backed content/listing/file-list reads.
@@ -218,7 +218,7 @@ the cursor (`useUIStore.diffCursor`, or the window's file), and its branch label
 before it does. `C-x b` writes open files Emacs-uniquify style (`bufferNames`:
 `Item.java<model>`, `Item.java<9fceb02>`) with a name column as wide as the longest.
 
-The pickers (open-repo, recent, fuzzy, checkout-branch, branch-compare, commit-pick) are
+The pickers (open-repo / add-search-path, projects, project-paths, fuzzy, checkout-branch, branch-compare, commit-pick) are
 `NeoPicker`s, which render **docked at the bottom as a minibuffer** — prompt line (count,
 `Title:`, input, a hint) over the candidates, in the layout so they push the buffers up —
 and xref's results use the same layout; the echo area steps aside while one is open

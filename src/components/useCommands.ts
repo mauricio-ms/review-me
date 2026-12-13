@@ -25,6 +25,7 @@ import { flagHere, gotoFileToReview } from "../lib/project-review";
 import { ignoreGeneratedFiles } from "../lib/review-actions";
 import { resolveAtCursor } from "../lib/resolve-flags";
 import { adjustTextScale } from "../lib/text-scale";
+import { cleanupProjects, discoverProjects } from "../lib/tauri";
 import { versionLine } from "../lib/version";
 import {
   deleteOtherWindows,
@@ -43,6 +44,7 @@ import { useHistoryStore } from "../state/history";
 import { useLogStore } from "../state/log";
 import { useMinibufferStore } from "../state/minibuffer";
 import { useProjectStore } from "../state/project";
+import { useRecentStore } from "../state/recent";
 import { useRepoStore } from "../state/repo";
 import { useTagsStore } from "../state/tags";
 import { useUIStore } from "../state/ui";
@@ -60,6 +62,9 @@ export type CommandClose = (options?: { restoreFocus?: boolean }) => void;
 export type CommandId =
   | "open"
   | "recent"
+  | "project-paths"
+  | "discover-projects"
+  | "cleanup-projects"
   | "find"
   | "grep"
   | "refresh"
@@ -184,6 +189,52 @@ export function useCommands(close: CommandClose): {
     close({ restoreFocus: false });
     openPicker("recentRepos");
   }, [close, openPicker]);
+
+  const handleProjectPaths = useCallback(() => {
+    close({ restoreFocus: false });
+    openPicker("projectPaths");
+  }, [close, openPicker]);
+
+  const handleDiscoverProjects = useCallback(async () => {
+    close();
+    try {
+      const updated = await discoverProjects();
+      useRecentStore.getState().setLibrary(updated);
+      const roots = updated.searchPaths.length;
+      if (roots === 0) {
+        useUIStore
+          .getState()
+          .showFlash("No search paths configured — use M-x project-paths to add one");
+        return;
+      }
+      const total = updated.recent.length + updated.discovered.length;
+      useUIStore
+        .getState()
+        .showFlash(
+          `Discovered ${total} ${total === 1 ? "project" : "projects"} across ${roots} search ${roots === 1 ? "path" : "paths"}`,
+        );
+    } catch (e) {
+      useUIStore.getState().showFlash(String(e));
+    }
+  }, [close]);
+
+  const handleCleanupProjects = useCallback(async () => {
+    close();
+    try {
+      const result = await cleanupProjects();
+      useRecentStore.getState().setLibrary(result.library);
+      const removed = result.removedRecent + result.removedDiscovered;
+      useUIStore
+        .getState()
+        .showFlash(
+          removed === 0
+            ? "All remembered and discovered projects still exist on disk"
+            : `Removed ${removed} missing ${removed === 1 ? "project" : "projects"}`,
+        );
+    } catch (e) {
+      useUIStore.getState().showFlash(String(e));
+    }
+  }, [close]);
 
   const handleRefresh = useCallback(async () => {
     close({ restoreFocus: false });
@@ -399,11 +450,35 @@ export function useCommands(close: CommandClose): {
     },
     {
       id: "recent",
-      name: "recent",
-      aliases: ["repos"],
-      label: "open recent repository",
+      name: "projects",
+      aliases: ["recent", "repos", "switch-project"],
+      label: "switch project (fuzzy search recent & discovered)",
       enabled: true,
       run: handleRecentRepos,
+    },
+    {
+      id: "project-paths",
+      name: "project-paths",
+      aliases: ["search-paths", "project-roots"],
+      label: "configure directories to auto-discover git projects",
+      enabled: true,
+      run: handleProjectPaths,
+    },
+    {
+      id: "discover-projects",
+      name: "discover-projects",
+      aliases: ["refresh-projects", "scan-projects"],
+      label: "rescan search paths for git projects",
+      enabled: true,
+      run: handleDiscoverProjects,
+    },
+    {
+      id: "cleanup-projects",
+      name: "cleanup-projects",
+      aliases: ["prune-projects"],
+      label: "remove missing repositories from recent and discovered lists",
+      enabled: true,
+      run: handleCleanupProjects,
     },
     {
       id: "find",

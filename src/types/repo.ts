@@ -45,6 +45,48 @@ export interface RememberedRepo {
   path: string;
   name: string;
   lastOpenedAt: number;
+  isWorktree?: boolean;
+}
+
+export interface ProjectEntry {
+  path: string;
+  name: string;
+  displayPath: string;
+  recent: boolean;
+  lastOpenedAt: number | null;
+  isWorktree: boolean;
+}
+
+export interface ProjectMatch {
+  path: string;
+  name: string;
+  displayPath: string;
+  recent: boolean;
+  lastOpenedAt: number | null;
+  isWorktree: boolean;
+  score: number;
+  /** Char indices in `displayPath` that matched the query. */
+  indices: number[];
+}
+
+export interface SearchPathEntry {
+  path: string;
+  displayPath: string;
+  maxDepth: number;
+  projectCount: number;
+}
+
+export interface ProjectLibrary {
+  recent: ProjectEntry[];
+  discovered: ProjectEntry[];
+  searchPaths: SearchPathEntry[];
+  lastScannedAt: number | null;
+}
+
+export interface CleanupProjectsResult {
+  removedRecent: number;
+  removedDiscovered: number;
+  library: ProjectLibrary;
 }
 
 /**

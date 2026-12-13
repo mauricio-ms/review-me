@@ -114,7 +114,7 @@ const GLOBAL_KEYS = [
     doc: "the current file in the file tree (in the diff, the one at the cursor)",
   },
   { keys: ["C-x g"], command: "log", doc: "the commits buffer" },
-  { keys: ["C-x p p"], command: "recent", doc: "recent repositories" },
+  { keys: ["C-x p p"], command: "recent", doc: "switch projects (fuzzy search recent and discovered)" },
   { keys: ["C-x p k"], command: "close", doc: "close the repository" },
   { keys: ["C-x v ="], command: "worktree", doc: "the working-tree diff" },
   { keys: ["C-x v v"], command: "commit-reviewed", doc: "commit the reviewed changes" },
@@ -144,6 +144,7 @@ const START_KEYS = [
     action: "open-nth",
     doc: "open a repository by its number",
   },
+  { keys: ["/"], action: "search", doc: "fuzzy search all projects" },
 ] as const satisfies readonly KeyBinding[];
 
 const DIFF_KEYS = [

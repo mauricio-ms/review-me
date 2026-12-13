@@ -48,6 +48,8 @@ import { useFilePreview } from "./useFilePreview";
 /** Pickers that read in the minibuffer's place (the rest are centered dialogs). */
 const DOCKED_PICKERS = new Set<PickerKind>([
   "openRepo",
+  "addSearchPath",
+  "projectPaths",
   "recentRepos",
   "fuzzyFiles",
   "branchCompare",

@@ -10,8 +10,9 @@ use crate::fs_browse::{self, DirectoryListing, FileSystemListing};
 use crate::fuzzy::{self, FileMatch};
 use crate::grep::{self, SearchRegistry, SearchRequest, SearchResults};
 use crate::notes::{self, NotesExport};
+use crate::project_discovery::ProjectMatch;
 use crate::repo::{self, RepoInfo};
-use crate::repo_library::{self, RememberedRepo};
+use crate::repo_library::{self, CleanupProjectsResult, ProjectLibrary, RememberedRepo};
 use crate::revision::{self, ProjectSource};
 use crate::review_commit::{
     self, PreparedReviewedCommit, ReviewedCommitPreflight, ReviewedCommitResult,
@@ -152,6 +153,77 @@ pub fn list_recent_repos(app: tauri::AppHandle) -> AppResult<Vec<RememberedRepo>
 #[tauri::command]
 pub fn forget_repo(app: tauri::AppHandle, path: String) -> AppResult<Vec<RememberedRepo>> {
     repo_library::forget(&app, &PathBuf::from(path))
+}
+
+#[tauri::command]
+pub fn list_project_library(app: tauri::AppHandle) -> AppResult<ProjectLibrary> {
+    repo_library::snapshot(&app)
+}
+
+#[tauri::command]
+pub fn search_projects(
+    app: tauri::AppHandle,
+    query: String,
+    limit: usize,
+) -> AppResult<Vec<ProjectMatch>> {
+    repo_library::search(&app, &query, limit)
+}
+
+#[tauri::command]
+pub async fn discover_projects(app: tauri::AppHandle) -> AppResult<ProjectLibrary> {
+    tauri::async_runtime::spawn_blocking(move || repo_library::discover(&app))
+        .await
+        .map_err(|e| crate::error::AppError::Repo(format!("project discovery failed: {e}")))?
+}
+
+#[tauri::command]
+pub async fn add_project_search_path(
+    app: tauri::AppHandle,
+    path: String,
+    max_depth: Option<u8>,
+) -> AppResult<ProjectLibrary> {
+    tauri::async_runtime::spawn_blocking(move || {
+        repo_library::add_search_path(&app, &PathBuf::from(path), max_depth)
+    })
+    .await
+    .map_err(|e| crate::error::AppError::Repo(format!("failed to add search path: {e}")))?
+}
+
+#[tauri::command]
+pub async fn remove_project_search_path(
+    app: tauri::AppHandle,
+    path: String,
+) -> AppResult<ProjectLibrary> {
+    tauri::async_runtime::spawn_blocking(move || {
+        repo_library::remove_search_path(&app, &PathBuf::from(path))
+    })
+    .await
+    .map_err(|e| crate::error::AppError::Repo(format!("failed to remove search path: {e}")))?
+}
+
+#[tauri::command]
+pub async fn set_project_search_path_depth(
+    app: tauri::AppHandle,
+    path: String,
+    max_depth: u8,
+) -> AppResult<ProjectLibrary> {
+    tauri::async_runtime::spawn_blocking(move || {
+        repo_library::set_search_path_depth(&app, &PathBuf::from(path), max_depth)
+    })
+    .await
+    .map_err(|e| crate::error::AppError::Repo(format!("failed to update search path depth: {e}")))?
+}
+
+#[tauri::command]
+pub fn ignore_discovered_project(app: tauri::AppHandle, path: String) -> AppResult<ProjectLibrary> {
+    repo_library::ignore_discovered(&app, &PathBuf::from(path))
+}
+
+#[tauri::command]
+pub async fn cleanup_projects(app: tauri::AppHandle) -> AppResult<CleanupProjectsResult> {
+    tauri::async_runtime::spawn_blocking(move || repo_library::cleanup(&app))
+        .await
+        .map_err(|e| crate::error::AppError::Repo(format!("project cleanup failed: {e}")))?
 }
 
 #[tauri::command]

@@ -11,6 +11,8 @@ export type DiffHighlightMode = "word" | "line";
 export type PickerKind =
   | null
   | "openRepo"
+  | "addSearchPath"
+  | "projectPaths"
   | "recentRepos"
   | "fuzzyFiles"
   | "clearTags"

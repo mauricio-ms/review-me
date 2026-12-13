@@ -90,6 +90,7 @@ kbd {
   flex: 1;
   min-height: 0;
   position: relative;
+  overflow: hidden;
 }
 
 .buffer-wrap {
@@ -275,8 +276,8 @@ kbd {
     );
   color: var(--accent-teal);
   display: flex;
-  align-items: center;
   justify-content: center;
+  overflow-y: auto;
   outline: none;
   font-family: var(--mono);
   user-select: none;
@@ -287,6 +288,8 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  margin: auto 0;
+  padding: 24px 0;
 }
 
 .startup-logo {
@@ -1891,6 +1894,39 @@ kbd {
   font-weight: 700;
 }
 
+.project-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.project-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-badge {
+  flex: none;
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  color: var(--fg-dim);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+}
+
+.project-badge.is-current {
+  border-color: rgba(var(--accent-teal-rgb), 0.45);
+  color: var(--accent-teal);
+}
+
+.startup-repo-name .project-badge {
+  margin-left: 8px;
+  font-weight: 400;
+}
+
 /* ---------- branch comparison picker ---------- */
 
 
@@ -2124,6 +2160,14 @@ kbd {
 
 .neo-row.fz-row {
   grid-template-columns: 1.5em minmax(0, 34ch) minmax(0, 1fr);
+}
+
+.neo-row.project-row {
+  grid-template-columns: minmax(0, 34ch) minmax(0, 1fr);
+}
+
+.neo-row.project-action-row {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* A definition or reference: kind, name:line, its folders (cut from the left), the line. */

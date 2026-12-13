@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { fileIcon } from "../lib/file-icons";
 import { openRepoByPath } from "../lib/open-repo";
-import { listFileSystemEntries } from "../lib/tauri";
+import { addProjectSearchPath, listFileSystemEntries } from "../lib/tauri";
+import { useRecentStore } from "../state/recent";
 import { useUIStore } from "../state/ui";
 import type { FileSystemEntry, FileSystemListing } from "../types/repo";
 import NeoPicker from "./NeoPicker";
@@ -33,9 +34,14 @@ function splitPath(display: string): { ancestors: string; current: string } {
 }
 
 export default function OpenRepoHost() {
-  const open = useUIStore((s) => s.picker === "openRepo");
+  const picker = useUIStore((s) => s.picker);
+  const open = picker === "openRepo" || picker === "addSearchPath";
+  const pickingRoot = picker === "addSearchPath";
   const closePicker = useUIStore((s) => s.closePicker);
+  const openPicker = useUIStore((s) => s.openPicker);
   const requestFocus = useUIStore((s) => s.requestFocus);
+  const showFlash = useUIStore((s) => s.showFlash);
+  const setLibrary = useRecentStore((s) => s.setLibrary);
 
   const [listing, setListing] = useState<FileSystemListing | null>(null);
   const [home, setHome] = useState<string | null>(null);
@@ -81,12 +87,35 @@ export default function OpenRepoHost() {
     [close],
   );
 
+  const addRoot = useCallback(
+    async (path: string) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const updated = await addProjectSearchPath(path);
+        setLibrary(updated);
+        const total = updated.recent.length + updated.discovered.length;
+        showFlash(
+          `Added ${homeRelative(path, home)} (${total} ${total === 1 ? "project" : "projects"})`,
+        );
+        openPicker("projectPaths");
+      } catch (e) {
+        setError(String(e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [home, openPicker, setLibrary, showFlash],
+  );
+
   if (!open) return null;
 
   // Directories only (files are not openable as a repo); substring-filtered.
   const needle = query.trim().toLowerCase();
   const rows: PickRow[] = [];
-  if (listing?.isRepo) rows.push({ kind: "openHere", key: "open-here" });
+  if (pickingRoot ? listing : listing?.isRepo) {
+    rows.push({ kind: "openHere", key: "open-here" });
+  }
   if (listing?.parent) {
     rows.push({ kind: "parent", key: "parent", path: listing.parent });
   }
@@ -96,13 +125,17 @@ export default function OpenRepoHost() {
     rows.push({ kind: "dir", key: `d:${entry.path}`, entry });
   }
 
-  /** Enter: open the selected directory as a repo (descend if it isn't one). */
+  /** Enter: open repo / descend in openRepo mode, or add selected directory in addSearchPath mode. */
   const openRow = (row: PickRow) => {
     if (busy) return;
     if (row.kind === "openHere") {
-      if (listing) void openByPath(listing.path);
+      if (!listing) return;
+      if (pickingRoot) void addRoot(listing.path);
+      else void openByPath(listing.path);
     } else if (row.kind === "parent") {
       void navigate(row.path);
+    } else if (pickingRoot) {
+      void addRoot(row.entry.path);
     } else if (row.entry.isRepo) {
       void openByPath(row.entry.path);
     } else {
@@ -122,14 +155,19 @@ export default function OpenRepoHost() {
   );
 
   const footer = busy
-    ? "opening…"
-    : (error ?? "RET open · TAB enter dir · DEL up · C-g quit");
+    ? pickingRoot
+      ? "scanning…"
+      : "opening…"
+    : (error ??
+      (pickingRoot
+        ? "RET add root · TAB enter dir · DEL up · C-g quit"
+        : "RET open · TAB enter dir · DEL up · C-g quit"));
 
   return (
     <NeoPicker<PickRow>
       open={open}
       className="open-repo"
-      title="Open repository"
+      title={pickingRoot ? "Add project search path" : "Open repository"}
       query={query}
       onQueryChange={setQuery}
       promptPrefix={
@@ -173,8 +211,12 @@ export default function OpenRepoHost() {
           return (
             <>
               <span className="neo-icon">▸</span>
-              <span className="neo-name">open this repository</span>
-              <span className="neo-detail is-repo">git</span>
+              <span className="neo-name">
+                {pickingRoot ? "add this directory" : "open this repository"}
+              </span>
+              <span className={`neo-detail${pickingRoot ? "" : " is-repo"}`}>
+                {pickingRoot ? "search root" : "git"}
+              </span>
             </>
           );
         }

@@ -11,6 +11,7 @@ mod generated;
 mod grep;
 mod notes;
 mod preview;
+mod project_discovery;
 mod queries;
 mod repo;
 mod repo_library;
@@ -43,6 +44,14 @@ pub fn run() {
             commands::resolve_commit,
             commands::list_recent_repos,
             commands::forget_repo,
+            commands::list_project_library,
+            commands::search_projects,
+            commands::discover_projects,
+            commands::add_project_search_path,
+            commands::remove_project_search_path,
+            commands::set_project_search_path_depth,
+            commands::ignore_discovered_project,
+            commands::cleanup_projects,
             commands::list_file_system_entries,
             commands::create_directory,
             commands::read_file,

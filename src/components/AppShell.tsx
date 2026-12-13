@@ -41,6 +41,7 @@ import LogBuffer from "./LogBuffer";
 import Minibuffer from "./Minibuffer";
 import NoteEditorHost from "./NoteEditorHost";
 import OpenRepoHost from "./OpenRepoHost";
+import ProjectPathsHost from "./ProjectPathsHost";
 import ProjectTree from "./ProjectTree";
 import RecentReposHost from "./RecentReposHost";
 import StartupDashboard from "./StartupDashboard";
@@ -202,6 +203,7 @@ export default function AppShell() {
       {hasRepo && <BufferStatusBar />}
       <Minibuffer />
       <OpenRepoHost />
+      <ProjectPathsHost />
       <RecentReposHost />
       <FuzzyFinderHost />
       <CheckoutBranchHost />

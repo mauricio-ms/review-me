@@ -5,6 +5,7 @@ import { useLogStore } from "../src/state/log";
 import { useMinibufferStore } from "../src/state/minibuffer";
 import { useNotesStore } from "../src/state/notes";
 import { useProjectStore } from "../src/state/project";
+import { useRecentStore } from "../src/state/recent";
 import { useRepoStore } from "../src/state/repo";
 import { useSearchStore } from "../src/state/search";
 import { useTagsStore } from "../src/state/tags";
@@ -70,6 +71,7 @@ export function resetState() {
   useLogStore.getState().reset();
   useProjectStore.getState().reset();
   useProjectStore.setState({ filter: "changed", treeHidden: false });
+  useRecentStore.setState(useRecentStore.getInitialState());
   useRepoStore.getState().closeRepo();
   useTagsStore.getState().setStore(tags());
   useUIStore.setState({ ...useUIStore.getInitialState() });

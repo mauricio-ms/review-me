@@ -26,6 +26,7 @@ beforeEach(() => {
   mock("symbol_occurrences", () => null);
   mock("list_repo_dir", ({ path }) => ({ path, entries: [] }));
   mock("list_recent_repos", () => []);
+  mock("list_project_library", () => ({ recent: [], discovered: [], searchPaths: [], lastScannedAt: null }));
   mock("list_commits", () => ({ range: { kind: "all" }, commits: [] }));
   mock("commit_reviews", () => []);
   mock("log_coverage", () => ({ total: 0, reviewed: 0, flagged: 0, ignored: 0 }));

@@ -44,7 +44,7 @@ export interface NeoPickerProps<T> {
    * The group a row belongs to, as vertico titles them: a header goes above each run
    * of rows in one group. Headers aren't candidates, so selection never lands on one.
    */
-  group?: (row: T) => string;
+  group?: (row: T) => string | undefined;
   onActivate: (row: T, idx: number) => void;
   /**
    * Row to select when the row set changes (typing, navigating, refetch).

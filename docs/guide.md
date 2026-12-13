@@ -154,8 +154,9 @@ scopes existed load as working-tree marks and keep meaning exactly what they did
 
 ## Usage
 
-Open the app and pick a repository on the start screen (`j`/`k` and `RET`, or its
-number), `C-x p p` for every recent one, or `M-x open` to browse the disk. The diff buffer
+Open the app and pick a repository on the start screen (`j`/`k` and `RET`, its
+number, or `/` to fuzzy-search), `C-x p p` to search recent and auto-discovered projects
+globally, or `M-x open` to browse the disk. The diff buffer
 shows everything changed in the working tree. Expand a file, walk its hunks, and tag as
 you review. `RET` opens the file at that line in the project buffer, where the file tree
 browses the rest of the repo (`C-x o` moves to it) and `q` comes back; every file you open
@@ -189,7 +190,7 @@ just the current buffer's keys; `C-h k` tells you what a key does.
 | `C-x 4 C-f` | `find-file-other-window` | Find a file, into the other window |
 | `C-x 4 b` | `switch-buffer-other-window` | Switch the other window to another buffer |
 | `C-x g` | `log` | The commits buffer: the commits the review branch introduced |
-| `C-x p p` | `recent` | Open a recent repository |
+| `C-x p p` | `projects` | Switch projects (global fuzzy search across recent and auto-discovered git repos; `C-d` forgets/hides, `M-r` rescans) |
 | `C-x p k` | `close` | Close the repository |
 | `C-x v =` | `worktree` | Return to the working-tree diff |
 | `C-x v v` | `commit` | Commit the reviewed working-tree changes |
@@ -206,6 +207,9 @@ just the current buffer's keys; `C-h k` tells you what a key does.
 | Command | Action |
 | --- | --- |
 | `open` | Open a repository (directory browser) |
+| `project-paths` | Configure root directories to auto-discover git projects (`+`/`-` depth, `C-d` remove, `M-r` rescan) |
+| `discover-projects` | Rescan configured search paths for git repositories and worktrees |
+| `cleanup-projects` | Remove missing repositories from recent and discovered lists |
 | `checkout` | Choose the branch under review (app-level; no real checkout) |
 | `compare` | Compare the review branch against a base (`base...review`) |
 | `show` | Review a commit by searching or typing its sha (commit picker) |

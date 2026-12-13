@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { DiffSpec, DiffSummary } from "../types/diff";
 import type {
   BranchInfo,
+  CleanupProjectsResult,
   CommitInfo,
   CommitLog,
   CommitReview,
@@ -11,6 +12,8 @@ import type {
   DirectoryListing,
   FileMatch,
   FileSystemListing,
+  ProjectLibrary,
+  ProjectMatch,
   ProjectSource,
   RememberedRepo,
   RepoInfo,
@@ -85,6 +88,47 @@ export function listRecentRepos(): Promise<RememberedRepo[]> {
 
 export function forgetRepo(path: string): Promise<RememberedRepo[]> {
   return invoke<RememberedRepo[]>("forget_repo", { path });
+}
+
+export function listProjectLibrary(): Promise<ProjectLibrary> {
+  return invoke<ProjectLibrary>("list_project_library");
+}
+
+export function searchProjects(query: string, limit: number): Promise<ProjectMatch[]> {
+  return invoke<ProjectMatch[]>("search_projects", { query, limit });
+}
+
+export function discoverProjects(): Promise<ProjectLibrary> {
+  return invoke<ProjectLibrary>("discover_projects");
+}
+
+export function addProjectSearchPath(
+  path: string,
+  maxDepth?: number | null,
+): Promise<ProjectLibrary> {
+  return invoke<ProjectLibrary>("add_project_search_path", {
+    path,
+    maxDepth: maxDepth ?? null,
+  });
+}
+
+export function removeProjectSearchPath(path: string): Promise<ProjectLibrary> {
+  return invoke<ProjectLibrary>("remove_project_search_path", { path });
+}
+
+export function setProjectSearchPathDepth(
+  path: string,
+  maxDepth: number,
+): Promise<ProjectLibrary> {
+  return invoke<ProjectLibrary>("set_project_search_path_depth", { path, maxDepth });
+}
+
+export function ignoreDiscoveredProject(path: string): Promise<ProjectLibrary> {
+  return invoke<ProjectLibrary>("ignore_discovered_project", { path });
+}
+
+export function cleanupProjects(): Promise<CleanupProjectsResult> {
+  return invoke<CleanupProjectsResult>("cleanup_projects");
 }
 
 export function listFileSystemEntries(
