@@ -24,6 +24,8 @@ mod tree;
 mod window;
 mod xref;
 #[cfg(test)]
+mod demo_bridge;
+#[cfg(test)]
 mod test_support;
 #[cfg(test)]
 mod xref_validate;

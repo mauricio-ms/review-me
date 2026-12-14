@@ -23,7 +23,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/review-me.png" alt="review-me reviewing a commit: the diff grouped into To review, Flagged and Reviewed, a note on the flagged lines, and the flagged file open in a second window">
+  <img src="docs/images/demo.gif" alt="Reviewing an agent's branch in review-me: entering a commit from the commits buffer, marking a file and a hunk reviewed, selecting buggy lines and writing a note on them, opening the file to jump to a definition, then exporting the notes as Markdown with the code each one is about">
 </p>
 
 Coding agents write hundreds of lines in seconds. Reading the diff is the easy part;

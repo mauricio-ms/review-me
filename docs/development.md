@@ -87,6 +87,23 @@ The PNGs must be RGBA or `tauri::generate_context!` fails the build with
 `icon … is not RGBA` — the script forces this and asserts it. `cd src-tauri && cargo check`
 re-runs that validation in seconds, without the slow release build.
 
+## README demo
+
+`docs/images/demo.gif` (in the README) and `docs/images/demo.mp4` are recorded, not
+captured by hand, so they can be redone whenever the UI changes:
+
+```bash
+node scripts/record-demo.mjs        # needs cargo, chromium (or CHROME_BIN) and ffmpeg
+```
+
+It builds a small repository with an agent's branch (`scripts/make-demo-repo.sh`), serves
+the real backend over loopback HTTP (`src-tauri/src/demo_bridge.rs`, a test-only
+module), and runs the real frontend from Vite in headless Chromium with `invoke` routed
+to it. The script then types the keys of a review, captioning each one, and ffmpeg
+joins the stills into the GIF and the MP4. The storyline is `scene()` in the script; check
+the result before committing, since a changed default (a fold, a key) shows up there
+first. `--out <dir>` writes elsewhere, and `--frames <dir>` keeps the stills.
+
 ## How it's built
 
 A Tauri app: a React/TypeScript frontend and a Rust backend that talk only over Tauri IPC.

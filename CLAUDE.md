@@ -29,7 +29,13 @@ cd src-tauri && cargo test # backend tests (all logic modules have unit tests w/
 cd src-tauri && cargo test diff::tests::marks_staged_files   # single test
 cd src-tauri && cargo check                                  # fast backend typecheck
 ./scripts/release.sh       # tag a release on a clean master; the user pushes the tag
+node scripts/record-demo.mjs # re-record the README's docs/images/demo.gif (+ demo.mp4)
 ```
+
+The demo recorder drives the real frontend in headless Chromium against the real backend
+(`src-tauri/src/demo_bridge.rs`, test-only: Tauri commands over loopback HTTP) and a repo
+from `scripts/make-demo-repo.sh`; its storyline is `scene()`. Re-record it after UI
+changes the demo shows (`docs/development.md`, "README demo").
 
 The version is `scripts/version.sh` (`package.json`'s major.minor + the commit count,
 `-dev` with uncommitted changes) — never bump it by hand. `vite.config.ts` stamps it and
