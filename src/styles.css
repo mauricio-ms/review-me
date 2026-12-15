@@ -1343,6 +1343,7 @@ kbd {
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
+  outline: none;
 }
 
 .project-viewer-path {

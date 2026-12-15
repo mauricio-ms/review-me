@@ -59,7 +59,7 @@ in every way a change can, with a README listing what to check.
 | Reading a picture | [`src/lib/images.ts:73`](../../src/lib/images.ts#L73) | `readPicture`, `svgPicture`, `Picture` |
 | Before and after | [`src/lib/images.ts:125`](../../src/lib/images.ts#L125) | `pictureChange`, `PictureChange` |
 | The SVG toggle | [`src/lib/images.ts:151`](../../src/lib/images.ts#L151) | `toggleImageDisplay` |
-| The picture view | [`src/components/ImageView.tsx:169`](../../src/components/ImageView.tsx#L169) | `ImageView`, `Pane`, `useBefore` |
+| The picture view | [`src/components/ImageView.tsx:170`](../../src/components/ImageView.tsx#L170) | `ImageView`, `Pane`, `useBefore` |
 | The command | [`src-tauri/src/commands.rs:301`](../../src-tauri/src/commands.rs#L301) | `read_image`, `read_image_bytes` |
 | Bounded byte reads | [`src-tauri/src/revision.rs:50`](../../src-tauri/src/revision.rs#L50) | `MAX_IMAGE_BYTES`, `read_image`, `read_bytes` |
 

@@ -50,7 +50,7 @@
 | By path and header | [`src-tauri/src/generated.rs:87`](../../src-tauri/src/generated.rs#L87) | `by_path`, `by_header` |
 | `.gitattributes` | [`src-tauri/src/generated.rs:121`](../../src-tauri/src/generated.rs#L121) | `Attributes::load`, `Attributes::generated`, `parse`, `glob_match` |
 | Labelling the diff | [`src-tauri/src/diff.rs:425`](../../src-tauri/src/diff.rs#L425) | `mark_generated` |
-| The label | [`src/components/DiffBuffer.tsx:1537`](../../src/components/DiffBuffer.tsx#L1537) | `diff-file-generated` |
+| The label | [`src/components/DiffBuffer.tsx:1535`](../../src/components/DiffBuffer.tsx#L1535) | `diff-file-generated` |
 | `M-x ignore-generated` | [`src/lib/review-actions.ts:93`](../../src/lib/review-actions.ts#L93) | `ignoreGeneratedFiles` |
 
 ## Code

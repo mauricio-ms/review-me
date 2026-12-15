@@ -148,7 +148,14 @@ always has. `useWindowStore` holds what each window shows, what it showed before
 where help's `q` — `quitWindow` — and `C-x ←` go back to), what `C-x ←` stepped back from
 (`ahead`, where `C-x →` goes), the selected window, `treeFocused`, and `recent` (`C-x b`'s
 order); which kind of buffer has the keyboard (`activeBuffer`: diff/log/help, or `project`
-for the project buffer or the tree) is derived, never stored. `DiffBuffer`,
+for the project buffer or the tree) is derived, never stored. The DOM focus follows that
+state: each buffer focuses its own element through `components/useKeyboardFocus.ts`
+while it has the keyboard and no minibuffer/picker is open (`modalDepth`), so closing one
+gives the keyboard back even when the command that closed it didn't `requestFocus`
+(`M-x` closes the minibuffer before running the command). `treeFocused` holds only in
+project mode (a store subscription clears it, `focusTree` refuses outside it), and
+`project` ("no file open", which hands the keyboard to the tree) only ever shows in the
+main window (`fitsWindow`). `DiffBuffer`,
 `LogBuffer` and `HelpBuffer` are rendered **once**, as portals into
 persistent host elements that `Window`'s `BufferSlot` moves into whichever window shows
 them — so their cursor, folds and scroll survive any move — and the slot carries scroll
@@ -1041,6 +1048,7 @@ and keep their TypeScript included in `tsconfig.tests.json`.
 
 Existing suites: `test:coverage` (review classification/progress, not code-coverage
 instrumentation), `test:algorithms`, `test:navigation`, `test:loading`, `test:keyboard`,
+`test:focus` (where the DOM focus ends up after the minibuffer closes or windows change),
 `test:review`, `test:log` (full-range progress, paging, refresh and stale replies),
 `test:whole-commit` (marking whole commits reviewed: confirmation, batches, failures, stale replies),
 `test:grep` (bottom search picker, scopes, dismissal, project navigation and cancellation),

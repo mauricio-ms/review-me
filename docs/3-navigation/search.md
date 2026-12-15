@@ -96,7 +96,7 @@
 | Lists | [`src/lib/swiper-list.ts:47`](../../src/lib/swiper-list.ts#L47) | `swipeList`, `setListSwiper`, `markMatches` |
 | The shared search | [`src/state/search.ts:6`](../../src/state/search.ts#L6) | `useSearchStore` |
 | Repeat and `:noh` | [`src/lib/search.ts:47`](../../src/lib/search.ts#L47) | `repeatSearch`, `openSearchCommand`, `clearNativeSearchHighlights` |
-| The log's own search | [`src/components/LogBuffer.tsx:236`](../../src/components/LogBuffer.tsx#L236) | `startSwiper`, `shareSearch: false` |
+| The log's own search | [`src/components/LogBuffer.tsx:234`](../../src/components/LogBuffer.tsx#L234) | `startSwiper`, `shareSearch: false` |
 
 ## Code
 

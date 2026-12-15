@@ -33,7 +33,8 @@
   here gives that buffer the whole frame, as magit's status does; coming back
   (`M-x project`, `RET` on a file, `C-x b`, `M-,`, `C-x ←`) puts your windows back as you
   left them.
-- **Opening a repository** starts with no file open ("no file open").
+- **Opening a repository** starts with no file open ("no file open"), which only ever
+  shows in the main window, beside the tree that takes the keyboard for it.
 - Each window remembers where it was in each file (cursor and top line), so switching
   back returns to the same place.
 
@@ -76,8 +77,8 @@
 | Following the comparison | [`src/lib/project.ts:461`](../../src/lib/project.ts#L461) | `reconcileFileBuffers` |
 | The project's revision | [`src/state/project.ts`](../../src/state/project.ts) | `useProjectStore`, `source`, `sourceLabel` |
 | New and old revisions | [`src/lib/project.ts:52`](../../src/lib/project.ts#L52) | `ambientSource`, `baseSource`, `useProjectSource` |
-| Switching to project mode | [`src/lib/windows.ts:199`](../../src/lib/windows.ts#L199) | `showProject`, `targetWindow`, `bringBackProject` |
-| Buffers and their names | [`src/lib/buffers.ts:22`](../../src/lib/buffers.ts#L22) | `currentFile`, `findFileBuffer`, `killCurrentBuffer`, `bufferNames` |
+| Switching to project mode | [`src/lib/windows.ts:205`](../../src/lib/windows.ts#L205) | `showProject`, `targetWindow`, `bringBackProject` |
+| Buffers and their names | [`src/lib/buffers.ts:23`](../../src/lib/buffers.ts#L23) | `currentFile`, `findFileBuffer`, `killCurrentBuffer`, `bufferNames` |
 | Per-window positions | [`src/lib/project-view.ts`](../../src/lib/project-view.ts) | `placeCursor`, `currentPlace` |
 | Revision-aware reads | [`src-tauri/src/revision.rs:15`](../../src-tauri/src/revision.rs#L15) | `ProjectSource`, `tree`, `read_file`, `list_tree_dir`, `tree_files` |
 
@@ -148,7 +149,9 @@ killFileBuffers(kill);
   comparison are killed while its old and new sides survive; file reads can't replace a
   buffer re-pointed to another revision; read failures render an explanation.
 - `tests/navigation.ts`: the diff takes the frame and returning restores layout, selection
-  and tree focus; a killed file doesn't reappear when the layout is restored.
+  and tree focus; a killed file doesn't reappear when the layout is restored; no file open
+  stays in the main window; `M-x project` ends in the project buffer even when the frame
+  was taken beside a file.
 - `tests/algorithms.ts`: `revision selection uses target, merge base, first parent, and HEAD as appropriate`.
 - `src-tauri/src/revision.rs`: `reads_file_content_from_the_named_revision`,
   `tree_reads_ignore_a_dirty_working_tree`, `worktree_reads_reject_paths_outside_the_repository`,

@@ -20,6 +20,7 @@ import { useUIStore } from "../state/ui";
 import { hasKeyboard, isShown, useWindowStore } from "../state/windows";
 import { usePickerPreviewStore } from "../state/picker-preview";
 import type { CommitInfo, CommitReview, Decoration, LogRange } from "../types/repo";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 
 /** Start paging in more history once the cursor is this many rows from the end. */
 const PREFETCH_ROWS = 30;
@@ -158,7 +159,6 @@ export default function LogBuffer() {
   const previewed = usePickerPreviewStore((s) => s.frame === "log");
   const visible = displayed || previewed;
   const focused = useWindowStore((s) => hasKeyboard(s, "log"));
-  const focusRequest = useUIStore((s) => s.focusRequest);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -193,9 +193,7 @@ export default function LogBuffer() {
     return () => setLogHandle(null);
   }, [cursorCommit]);
 
-  useEffect(() => {
-    if (focused) rootRef.current?.focus({ preventScroll: true });
-  }, [focused, focusRequest]);
+  useKeyboardFocus(rootRef, focused);
 
   // A split can show the log while marks change in a commit's diff or project file.
   // Hidden logs refresh on return through leaveHistory/loadLog instead.

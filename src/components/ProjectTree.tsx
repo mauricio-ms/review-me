@@ -33,6 +33,7 @@ import { useUIStore } from "../state/ui";
 import { useWindowStore } from "../state/windows";
 import type { ChangedFile } from "../types/diff";
 import type { ProjectSource, TreeEntry } from "../types/repo";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 
 
 const EMPTY_FILES: ChangedFile[] = [];
@@ -113,7 +114,6 @@ export default function ProjectTree({ hidden }: { hidden: boolean }) {
   const ignored = useTagsStore((s) => s.ignored);
   const focused = useWindowStore((s) => s.treeFocused);
   const setTreeFocused = useWindowStore((s) => s.setTreeFocused);
-  const focusRequest = useUIStore((s) => s.focusRequest);
   // The file in the selected window — where the tree opens files — is marked open.
   const openPath = useCurrentFile()?.path ?? null;
 
@@ -238,9 +238,7 @@ export default function ProjectTree({ hidden }: { hidden: boolean }) {
     }
   }, [hidden, source, unlisted]);
 
-  useEffect(() => {
-    if (focused) treeRef.current?.focus({ preventScroll: true });
-  }, [focused, focusRequest]);
+  useKeyboardFocus(treeRef, focused);
 
   // Keep the cursor's row in view, clear of the mode line stuck at the top.
   useEffect(() => {

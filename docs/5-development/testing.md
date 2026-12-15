@@ -29,6 +29,7 @@ same three on every push to `master` and every pull request.
 | `test:navigation` | `tests/navigation.ts` | windows, buffers, jump history |
 | `test:loading` | `tests/loading.ts` | comparison and file loading, async races |
 | `test:keyboard` | `tests/keyboard.ts` | dispatch, sequences, repeat keys, Vim coexistence |
+| `test:focus` | `tests/focus.tsx` | where the keyboard goes when the minibuffer closes or windows change |
 | `test:search` | `tests/search.tsx` | Swiper, `n` / `N`, `:noh`, Vim search |
 | `test:yank` | `tests/yank.tsx` | clipboard yanks, motions, counts, failures |
 | `test:review` | `tests/review.tsx` | review actions, prompts, notes, focus |

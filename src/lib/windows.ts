@@ -117,13 +117,14 @@ export function otherWindowFor(key: BufferKey, from: WindowId): WindowId {
 /**
  * The buffer a new window shows when the one split shows the diff, the log or help —
  * which can't be in two windows: the most recently shown buffer not on screen, else any
- * open file.
+ * open file. Never "no file open": a new window is never the main one (`fitsWindow`).
  */
 function otherBuffer(): BufferKey | null {
   const ws = useWindowStore.getState();
   const visible = new Set(Object.values(ws.shown));
   const files = useFilesStore.getState().buffers.map((b) => b.id);
-  const candidates: BufferKey[] = [...ws.recent, "diff", "log", ...files];
+  const all: BufferKey[] = [...ws.recent, "diff", "log", ...files];
+  const candidates = all.filter((k) => k !== "project");
   return (
     candidates.find((k) => !visible.has(k)) ?? candidates.find((k) => isFileKey(k)) ?? null
   );
@@ -170,11 +171,16 @@ export function treeShown(): boolean {
   return inProjectMode(useWindowStore.getState()) && !useProjectStore.getState().treeHidden;
 }
 
-/** The tree, shown if it was hidden, with the keyboard (project mode only). */
+/**
+ * The tree, shown if it was hidden, with the keyboard. Only in project mode, the one place
+ * the tree is on screen: anywhere else the keyboard stays with the selected window.
+ */
 export function focusTree(): void {
-  const ps = useProjectStore.getState();
-  if (ps.treeHidden) ps.setTreeHidden(false);
-  useWindowStore.getState().setTreeFocused(true);
+  if (inProjectMode(useWindowStore.getState())) {
+    const ps = useProjectStore.getState();
+    if (ps.treeHidden) ps.setTreeHidden(false);
+    useWindowStore.getState().setTreeFocused(true);
+  }
   useUIStore.getState().requestFocus();
 }
 
@@ -207,8 +213,13 @@ export function showProject(): void {
       left === "project" || (left != null && isFileKey(left) && files.has(left))
         ? left
         : (ws.recent.find((k) => isFileKey(k) && files.has(k)) ?? "project");
-    if (bringBackProject(main, key) != null) win = useWindowStore.getState().selected;
-    else display(key, main);
+    const back = bringBackProject(main, key) != null;
+    const restored = useWindowStore.getState();
+    if (back && inProjectMode(restored)) win = restored.selected;
+    // The windows brought back needn't be the project's (help can take the frame from the
+    // diff with a file beside it): then, as with nothing to bring back, the main window
+    // shows the file.
+    else win = display(key, mainWindow(restored));
   }
   const now = useWindowStore.getState();
   if (!inProjectMode(now)) return;

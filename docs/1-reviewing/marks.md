@@ -82,7 +82,7 @@
 | Coverage and sections | [`src/lib/coverage.ts:186`](../../src/lib/coverage.ts#L186) | `isHunkReviewed`, `isHunkFlagged`, `sectionForHunk`, `sectionForFile`, `fileReviewState`, `reviewProgress` |
 | Marking actions | [`src/lib/review-actions.ts:44`](../../src/lib/review-actions.ts#L44) | `reviewLines`, `reviewWholeFile`, `ignoreWholeFile`, `addFlag`, `addIgnore`, `unmarkLines`, `unmarkWholeFile` |
 | Asking before deleting a note | [`src/lib/review-actions.ts:120`](../../src/lib/review-actions.ts#L120) | `mayDeleteNotes`, `yOrN` |
-| Diff buffer keys | [`src/components/DiffBuffer.tsx:1021`](../../src/components/DiffBuffer.tsx#L1021) | `doReview`, `doUnmark`, `doFlag`, `doIgnore`, `cursorScope` |
+| Diff buffer keys | [`src/components/DiffBuffer.tsx:1019`](../../src/components/DiffBuffer.tsx#L1019) | `doReview`, `doUnmark`, `doFlag`, `doIgnore`, `cursorScope` |
 | Project buffer keys | [`src/lib/project-review.ts:66`](../../src/lib/project-review.ts#L66) | `reviewFile`, `flagFile`, `ignoreFile`, `unmarkFile`, `flagHere`, `unmarkHere`, `sideRead` |
 | `M-x clear` | [`src/components/ConfirmClearHost.tsx:16`](../../src/components/ConfirmClearHost.tsx#L16) | `ConfirmClearHost`, `clearActiveComparisonTags` |
 | Writing marks | [`src-tauri/src/tags.rs:327`](../../src-tauri/src/tags.rs#L327) | `add_reviewed`, `add_flag`, `add_ignored`, `unmark_range`, `clear_scope` |

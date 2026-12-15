@@ -52,7 +52,7 @@
 | --- | --- | --- |
 | The clipboard write | [`src/lib/clipboard.ts:10`](../../src/lib/clipboard.ts#L10) | `yankText` |
 | The viewer's operator | [`src/editor/yank.ts:9`](../../src/editor/yank.ts#L9) | `defineYank`, `clipboardYank` |
-| The diff's yanks | [`src/components/DiffBuffer.tsx:1270`](../../src/components/DiffBuffer.tsx#L1270) | `doYank`, `yankMotion`, the `yank` / `yank-lines` / `yank-motion` handlers |
+| The diff's yanks | [`src/components/DiffBuffer.tsx:1268`](../../src/components/DiffBuffer.tsx#L1268) | `doYank`, `yankMotion`, the `yank` / `yank-lines` / `yank-motion` handlers |
 | The keys | [`src/lib/keymap.ts:170`](../../src/lib/keymap.ts#L170) | `y`, `y y`, `y {motion}` in the `diff` scope |
 
 ## Code

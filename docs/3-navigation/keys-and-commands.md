@@ -10,7 +10,9 @@
 - **`M-x`** reads a command name: type to narrow (an exact name or alias first, then
   names starting with it, aliases, names containing it, descriptions containing it),
   `↑`/`↓` or `C-n`/`C-p` to move, `TAB` completes, `RET` runs. Each candidate shows its
-  key, when it has one, and a command that doesn't apply here says why.
+  key, when it has one, and a command that doesn't apply here says why. Once the
+  minibuffer closes, the keyboard is back where it was, even when the command had nothing
+  to do (`Nowhere further back`); see [windows and buffers](windows-and-buffers.md).
 - **`C-g`** cancels anything: a half-typed key (`C-x-` shows in the echo area while you
   type it), the minibuffer, a picker, a selection. A sequence that goes nowhere echoes
   `C-x z is undefined`.
@@ -149,7 +151,7 @@ Rare or destructive commands have no key.
 | Repeat maps | [`src/lib/key-dispatch.ts:239`](../../src/lib/key-dispatch.ts#L239) | `armRepeat`, `feedRepeat` |
 | `C-h k` | [`src/lib/key-dispatch.ts:263`](../../src/lib/key-dispatch.ts#L263) | `startDescribeKey`, `describeNextKey` |
 | Global keys | [`src/components/AppShell.tsx:74`](../../src/components/AppShell.tsx#L74) | `GlobalKeys`, `isTypingTarget` |
-| The help buffer | [`src/components/HelpBuffer.tsx:94`](../../src/components/HelpBuffer.tsx#L94) | `HelpBuffer`, `buildSections` |
+| The help buffer | [`src/components/HelpBuffer.tsx:95`](../../src/components/HelpBuffer.tsx#L95) | `HelpBuffer`, `buildSections` |
 | The minibuffer | [`src/components/Minibuffer.tsx:60`](../../src/components/Minibuffer.tsx#L60) | `Minibuffer`, `EchoArea`, `Prompt`, `rank` |
 | What it reads | [`src/state/minibuffer.ts`](../../src/state/minibuffer.ts) | `MinibufferRequest`, `useMinibufferStore` |
 
@@ -212,7 +214,8 @@ complete; a prefix in one scope can't combine with another's key; `C-g` cancels 
 pending prefix; undefined sequences are consumed and reported; declined handlers leave
 events alone; repeat maps disarm on another key; context follows the focused buffer;
 `C-h k` describes without running; pending prefixes show in the echo area; viewer keys
-defer to Vim insert mode.
+defer to Vim insert mode. `tests/focus.tsx` (`npm run test:focus`): after an `M-x`
+command with nothing to do, the keyboard is back in the diff, the log, help or the tree.
 
 ## To change
 

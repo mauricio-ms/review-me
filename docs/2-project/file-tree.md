@@ -30,6 +30,10 @@
   and gives the tree the keyboard. From the diff, it takes the file under the diff's
   cursor and enters project mode, previewing it. A file the changed view doesn't list
   switches the tree to all files.
+- **The tree has the keyboard only while it is on screen**, which is project mode. `C-x 0`
+  from the tree closes the window it opens files in; when that ends project mode, the
+  keyboard goes to the window that remains. See
+  [windows and buffers](../3-navigation/windows-and-buffers.md).
 - **`] u` / `[ u`** go to the next or previous file with something still to review, at its
   first unit still to review, previewing it. They walk the changed-files order from the
   cursor and wrap; the echo area says `src/Order.java — 3 files left to review`.
@@ -87,8 +91,8 @@
 
 | Part | File | Symbol |
 | --- | --- | --- |
-| The tree | [`src/components/ProjectTree.tsx:99`](../../src/components/ProjectTree.tsx#L99) | `ProjectTree`, `buildVisible`, `PREVIEW_DELAY_MS` |
-| Key handlers | [`src/components/ProjectTree.tsx:338`](../../src/components/ProjectTree.tsx#L338) | `handlers` |
+| The tree | [`src/components/ProjectTree.tsx:100`](../../src/components/ProjectTree.tsx#L100) | `ProjectTree`, `buildVisible`, `PREVIEW_DELAY_MS` |
+| Key handlers | [`src/components/ProjectTree.tsx:336`](../../src/components/ProjectTree.tsx#L336) | `handlers` |
 | Tree state | [`src/state/project.ts:47`](../../src/state/project.ts#L47) | `expanded`, `treeCursor`, `filter`, `treeWidth`, `treeHidden`, `openFolders` |
 | The changed view | [`src/lib/changed-tree.ts:19`](../../src/lib/changed-tree.ts#L19) | `buildChanged`, `changedFileOrder` |
 | Listing a folder | [`src-tauri/src/tree.rs:102`](../../src-tauri/src/tree.rs#L102) | `list_dir`, `TreeEntry` |
@@ -161,7 +165,11 @@ useWindowStore.subscribe((ws) => {
   finishing after a repository or revision change can't appear; opening a preview adopts
   its buffer without re-reading.
 - `tests/navigation.ts`: tree previews never enter buffer history and disappear when
-  another window is selected; window cycling includes the tree.
+  another window is selected; window cycling includes the tree; the tree lets go of the
+  keyboard when project mode ends under it and takes it only while on screen; `C-x C-j`
+  reveals the file even when the frame was taken beside it.
+- `tests/focus.tsx`: the tree takes the keyboard back after an `M-x` command with nothing
+  to do; `C-x 0` from the tree leaves the keyboard with the window that remains.
 - `src-tauri/src/tree.rs`: `compacts_single_folder_chains`, `compacts_a_committed_tree_too`,
   `an_ignored_sibling_does_not_break_a_chain`.
 

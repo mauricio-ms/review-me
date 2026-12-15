@@ -89,12 +89,12 @@
 
 | Part | File | Symbol |
 | --- | --- | --- |
-| The buffer | [`src/components/DiffBuffer.tsx:469`](../../src/components/DiffBuffer.tsx#L469) | `DiffBuffer` |
-| Row model | [`src/components/DiffBuffer.tsx:71`](../../src/components/DiffBuffer.tsx#L71) | `Row`, `rowFile`, `SECTION_ORDER`, `SECTION_LABEL` |
-| Flattening | [`src/components/DiffBuffer.tsx:341`](../../src/components/DiffBuffer.tsx#L341) | `buildRows`, `placeNotes` |
-| Virtualisation | [`src/components/DiffBuffer.tsx:129`](../../src/components/DiffBuffer.tsx#L129) | `VIRTUAL_OVERSCAN`, `estimatedRowHeight`, `rowAtOffset` |
-| Key handlers | [`src/components/DiffBuffer.tsx:1313`](../../src/components/DiffBuffer.tsx#L1313) | `handlers`, `onKeyDown` |
-| Opening a file | [`src/components/DiffBuffer.tsx:1178`](../../src/components/DiffBuffer.tsx#L1178) | `openAtCursor` |
+| The buffer | [`src/components/DiffBuffer.tsx:470`](../../src/components/DiffBuffer.tsx#L470) | `DiffBuffer` |
+| Row model | [`src/components/DiffBuffer.tsx:72`](../../src/components/DiffBuffer.tsx#L72) | `Row`, `rowFile`, `SECTION_ORDER`, `SECTION_LABEL` |
+| Flattening | [`src/components/DiffBuffer.tsx:342`](../../src/components/DiffBuffer.tsx#L342) | `buildRows`, `placeNotes` |
+| Virtualisation | [`src/components/DiffBuffer.tsx:130`](../../src/components/DiffBuffer.tsx#L130) | `VIRTUAL_OVERSCAN`, `estimatedRowHeight`, `rowAtOffset` |
+| Key handlers | [`src/components/DiffBuffer.tsx:1311`](../../src/components/DiffBuffer.tsx#L1311) | `handlers`, `onKeyDown` |
+| Opening a file | [`src/components/DiffBuffer.tsx:1176`](../../src/components/DiffBuffer.tsx#L1176) | `openAtCursor` |
 | First change of a file or hunk | [`src/lib/project-diff.ts:153`](../../src/lib/project-diff.ts#L153) | `firstChange`, `hunkFirstChange` |
 | Opening at the right revision | [`src/lib/project.ts:438`](../../src/lib/project.ts#L438) | `openFileFromDiff` |
 | Folds | [`src/state/repo.ts:13`](../../src/state/repo.ts#L13) | `Folds`, `setFolds` |
@@ -106,7 +106,7 @@
 ## Code
 
 Bucketing hunks into sections, before any row is emitted
-([`src/components/DiffBuffer.tsx:341`](../../src/components/DiffBuffer.tsx#L341)):
+([`src/components/DiffBuffer.tsx:342`](../../src/components/DiffBuffer.tsx#L342)):
 
 ```ts
 for (const file of files) {
@@ -131,7 +131,7 @@ for (const file of files) {
 ```
 
 Opening the file under the cursor: the side picks the revision
-([`src/components/DiffBuffer.tsx:1178`](../../src/components/DiffBuffer.tsx#L1178)):
+([`src/components/DiffBuffer.tsx:1176`](../../src/components/DiffBuffer.tsx#L1176)):
 
 ```ts
 const openAtCursor = (options: ShowOptions = {}) => {

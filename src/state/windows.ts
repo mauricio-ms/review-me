@@ -386,11 +386,12 @@ export const useWindowStore = create<WindowState>((set, get) => ({
       const visible = new Set(Object.values(shown));
       // The main window stays in the project buffer: another open file it showed, else
       // "no file open". Another window goes back to what it showed before — never a
-      // single-cursor buffer a window already shows — and with nothing left, closes.
+      // single-cursor buffer a window already shows, nor "no file open", which is the
+      // main window's — and with nothing left, closes.
       const next =
         win === main
           ? (prev[win].find((k) => isFileKey(k)) ?? "project")
-          : prev[win].find((k) => isFileKey(k) || !visible.has(k));
+          : prev[win].find((k) => isFileKey(k) || (k !== "project" && !visible.has(k)));
       if (!next) {
         orphans.push(win);
         continue;
@@ -409,6 +410,13 @@ export const useWindowStore = create<WindowState>((set, get) => ({
 // the window beside the diff closed, say — what was stashed is no longer the way back.
 useWindowStore.subscribe((s) => {
   if (s.stash && inProjectMode(s)) useWindowStore.setState({ stash: null });
+});
+
+// The tree has the keyboard only while it is on screen, which is project mode. When project
+// mode ends under it — `C-x 0` from the tree closing the main window — the keyboard goes to
+// the selected window rather than staying with a tree nobody can see.
+useWindowStore.subscribe((s) => {
+  if (s.treeFocused && !inProjectMode(s)) useWindowStore.setState({ treeFocused: false });
 });
 
 // A preview lasts while the tree has the keyboard over the window it's in — or while that
@@ -455,6 +463,15 @@ export function mainWindow(s: WindowState): WindowId {
  */
 export function inProjectMode(s: WindowState): boolean {
   return isProjectKey(s.shown[mainWindow(s)]);
+}
+
+/**
+ * Whether window `win` may switch to `key`. "No file open" is the main window's alone: the
+ * tree it offers is on screen only beside the main window, so a window beside would leave
+ * the keyboard nowhere.
+ */
+export function fitsWindow(s: WindowState, win: WindowId, key: BufferKey): boolean {
+  return key !== "project" || mainWindow(s) === win;
 }
 
 /** Whether any window shows `key`. */

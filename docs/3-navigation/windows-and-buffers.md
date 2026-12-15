@@ -41,7 +41,16 @@
   (`q`, `M-x diff`, `C-x b diff`, `C-x g`, `M-,`, entering a commit), as magit's status
   does, and **your windows wait for you**: any way back to a file (`M-x project`, `RET` on
   a file, `C-x b`, `M-,`, `C-x ←`) restores them as you left them, going to the window that
-  already shows the file if one does.
+  already shows the file if one does. When the windows you left weren't the project's (the
+  diff with a file beside it), `M-x project` and `C-x C-j` still end in the project buffer:
+  the main window shows the file.
+- **The keyboard is always somewhere a key works.** When the minibuffer or a picker
+  closes, however it closes (a command, `C-g`, an `M-x` command with nothing to do, such as
+  `other-window` saying `No other window`), the selected window's buffer takes the keyboard
+  back. The [file tree](../2-project/file-tree.md) holds it only while it is on screen:
+  `C-x 0` from the tree, closing the main window, leaves the keyboard with the window that
+  remains. "No file open" only ever shows in the main window, beside the tree, so a split,
+  `C-x ←`, `q` or `C-x k` in another window never lands there.
 
 ## How it works
 
@@ -67,9 +76,25 @@
    `takeFrame`, which stashes the layout, what each window showed and the selection
    (`Stash`). `bringBackProject` restores it through `unstash` when you go back to a file
    or the project buffer; files killed meanwhile leave their windows (`forget`). The stash
-   lives only outside project mode: back in project mode any other way, it is dropped.
+   lives only outside project mode: back in project mode any other way, it is dropped. A
+   stash taken outside project mode (help from the diff with a file beside it) isn't the
+   project's, so `showProject` then shows the file in the main window, as when there is
+   nothing to bring back.
 7. **Where a plain open goes.** `targetWindow()`: the selected window when it shows the
    project buffer or a file, else the main window (the first in the layout).
+8. **Who has the keyboard.** The state says which buffer has it (`hasKeyboard`,
+   `treeFocused`); each buffer puts the DOM focus on its own element through
+   `useKeyboardFocus` while it does and no minibuffer or picker is open (`modalDepth`):
+   when it gets the keyboard, when `requestFocus` asks, and when the last minibuffer or
+   picker closes. Closing one removes the element that had the keyboard, so this last
+   case is what keeps it off `<body>` whether or not the command that closed it asked. A
+   file's `FileView` does the same with its editor.
+9. **The tree only while it is on screen.** A store subscription clears `treeFocused`
+   whenever project mode ends, and `focusTree` does nothing outside it. "No file open"
+   (`project`) belongs to the main window: `fitsWindow` keeps it out of `stepBuffer` and
+   `quitWindow` elsewhere, `otherBuffer` never gives it to a split, and `forget` closes a
+   window it would otherwise fall back to. If it shows elsewhere anyway (a picker's
+   temporary preview window), `NoFileOpen` holds the keyboard itself.
 
 ## Where it is
 
@@ -77,15 +102,17 @@
 | --- | --- | --- |
 | Buffers and the layout | [`src/state/windows.ts:12`](../../src/state/windows.ts#L12) | `BufferKey`, `Layout`, `Stash`, `useWindowStore`, `activeBuffer`, `inProjectMode` |
 | Showing and reusing | [`src/lib/windows.ts:35`](../../src/lib/windows.ts#L35) | `display`, `selectWindow`, `targetWindow` |
-| Bringing the project back | [`src/lib/windows.ts:60`](../../src/lib/windows.ts#L60) | `bringBackProject` |
+| Bringing the project back | [`src/lib/windows.ts:60`](../../src/lib/windows.ts#L60) | `bringBackProject`, `showProject` |
 | The other window | [`src/lib/windows.ts:105`](../../src/lib/windows.ts#L105) | `otherWindowFor` |
-| Splitting and closing | [`src/lib/windows.ts:137`](../../src/lib/windows.ts#L137) | `splitWindow`, `deleteWindow`, `deleteOtherWindows`, `otherWindow`, `windmove` |
-| Switching buffers | [`src/lib/buffers.ts:51`](../../src/lib/buffers.ts#L51) | `showBuffer`, `showDiff`, `quitFile`, `quitWindow`, `killCurrentBuffer` |
-| Back and forward | [`src/lib/buffers.ts:174`](../../src/lib/buffers.ts#L174) | `stepBuffer` |
-| Buffer names | [`src/lib/buffers.ts:226`](../../src/lib/buffers.ts#L226) | `bufferNames` |
-| Placing windows | [`src/components/Window.tsx:200`](../../src/components/Window.tsx#L200) | `WindowArea`, `Window` |
-| Moving single-cursor buffers | [`src/components/Window.tsx:49`](../../src/components/Window.tsx#L49) | `BufferSlot` |
+| Splitting and closing | [`src/lib/windows.ts:138`](../../src/lib/windows.ts#L138) | `splitWindow`, `deleteWindow`, `deleteOtherWindows`, `otherWindow`, `windmove` |
+| Switching buffers | [`src/lib/buffers.ts:52`](../../src/lib/buffers.ts#L52) | `showBuffer`, `showDiff`, `quitFile`, `quitWindow`, `killCurrentBuffer` |
+| Back and forward | [`src/lib/buffers.ts:175`](../../src/lib/buffers.ts#L175) | `stepBuffer` |
+| Buffer names | [`src/lib/buffers.ts:228`](../../src/lib/buffers.ts#L228) | `bufferNames` |
+| Placing windows | [`src/components/Window.tsx:208`](../../src/components/Window.tsx#L208) | `WindowArea`, `Window` |
+| Moving single-cursor buffers | [`src/components/Window.tsx:52`](../../src/components/Window.tsx#L52) | `BufferSlot` |
 | The frame | [`src/components/AppShell.tsx:149`](../../src/components/AppShell.tsx#L149) | `Frame` |
+| Who has the keyboard | [`src/components/useKeyboardFocus.ts:12`](../../src/components/useKeyboardFocus.ts#L12) | `useKeyboardFocus` |
+| The tree only on screen | [`src/state/windows.ts:418`](../../src/state/windows.ts#L418) | the `treeFocused` subscription, `fitsWindow`; `focusTree` in `lib/windows.ts`; `NoFileOpen` in `Window.tsx` |
 
 ## Code
 
@@ -125,6 +152,18 @@ if (isFrameKey(key) && !options.other && windowOrder(ws.layout).length > 1) {
 }
 ```
 
+Taking the keyboard back ([`src/components/useKeyboardFocus.ts:12`](../../src/components/useKeyboardFocus.ts#L12)):
+
+```ts
+export function useKeyboardFocus(ref: RefObject<HTMLElement | null>, wants: boolean): void {
+  const modalOpen = useUIStore((s) => s.modalDepth > 0);
+  const focusRequest = useUIStore((s) => s.focusRequest);
+  useEffect(() => {
+    if (wants && !modalOpen) ref.current?.focus({ preventScroll: true });
+  }, [wants, modalOpen, focusRequest, ref]);
+}
+```
+
 ## Decisions
 
 - **Emacs's windows, not tabs.** Reviewing is reading two things at once: a test and its
@@ -136,6 +175,17 @@ if (isFrameKey(key) && !options.other && windowOrder(ws.layout).length > 1) {
   split and close, losing their cursors and scroll.
 - **The diff takes the frame.** As magit's status: the review list wants the width, and
   your reading layout is kept to come back to.
+- **The keyboard follows the state, not each command.** `M-x` closes the minibuffer
+  before running a command, and many commands then hand the keyboard back
+  (`requestFocus`) only when they do something; one with nothing to do (`No other
+  window`, `Nowhere further back`) left it on `<body>`, where only a click got it back.
+  Making every such path remember was turned down: there are dozens and the next command
+  would forget. Instead whatever has the keyboard takes it back whenever the last
+  minibuffer or picker closes, as files always did.
+- **The tree only where you can see it.** `treeFocused` outliving project mode meant no
+  window took the keyboard and focus went to a hidden tree, which even `M-x C-g` couldn't
+  undo; so the state can't say the tree has it while the tree isn't shown, and "no file
+  open", which hands the keyboard to the tree, stays in the main window.
 - **Kill files, don't keep them forever.** A file from a review that is over is closed when
   the comparison changes (see [the project buffer](../2-project/README.md)).
 
@@ -148,7 +198,17 @@ closing a nested window selects its neighbour; the last window can't be closed; 
 takes the frame and returning restores layout, selection and tree focus; a killed file
 doesn't come back with the layout; buffer back/forward round-trips; `q` in help forgets
 help; a secondary file's `q` closes its window; killing a buffer clears window histories;
-window cycling includes the tree.
+window cycling includes the tree; the tree lets go of the keyboard when project mode ends
+under it and takes it only while on screen; no file open stays in the main window (back,
+split, quit and kill never put it beside); `M-x project` and `C-x C-j` end in the project
+buffer even when the frame was taken beside a file.
+
+`tests/focus.tsx` (`npm run test:focus`) mounts the app and checks where the DOM focus
+actually is: the diff, the log, help and the tree take the keyboard back after an `M-x`
+command with nothing to do, and after a minibuffer closed any other way, as does the
+start screen; `C-x 0` from the tree, `C-x ←` beside the diff and a split each leave the
+keyboard in the selected window; no file open without the tree beside it holds the
+keyboard itself.
 
 ## To change
 

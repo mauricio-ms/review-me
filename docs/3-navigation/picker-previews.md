@@ -56,7 +56,7 @@
 | The session | [`src/lib/picker-preview.ts:34`](../../src/lib/picker-preview.ts#L34) | `startPickerPreview`, `PreviewTarget`, `PreviewOptions` |
 | The hook | [`src/components/useFilePreview.ts:5`](../../src/components/useFilePreview.ts#L5) | `useFilePreview` |
 | What is shown | [`src/state/picker-preview.ts:7`](../../src/state/picker-preview.ts#L7) | `PickerPreview`, `usePickerPreviewStore` |
-| The peek view | [`src/components/Window.tsx:156`](../../src/components/Window.tsx#L156) | `Window`, `FrameBufferPreview` |
+| The peek view | [`src/components/Window.tsx:164`](../../src/components/Window.tsx#L164) | `Window`, `FrameBufferPreview` |
 | The marked line | [`src/editor/preview-location.ts:10`](../../src/editor/preview-location.ts#L10) | `previewLocation`, `pickerPreviewLine` |
 | Bounded reads | [`src-tauri/src/preview.rs:12`](../../src-tauri/src/preview.rs#L12) | `read`, `MAX_BYTES` |
 | The command | [`src-tauri/src/commands.rs:282`](../../src-tauri/src/commands.rs#L282) | `read_preview` |

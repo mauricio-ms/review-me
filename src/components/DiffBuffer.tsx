@@ -43,6 +43,7 @@ import { dateTime, timeAgo } from "../lib/time";
 import { refineHunk, type WordSeg } from "../lib/word-diff";
 import DiffCleanState from "./DiffCleanState";
 import PathLabel, { renameParts, splitPath } from "./PathLabel";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 import { useNotesStore } from "../state/notes";
 import { useRepoStore, type Folds } from "../state/repo";
 import { useSearchStore } from "../state/search";
@@ -485,7 +486,6 @@ export default function DiffBuffer() {
   const previewed = usePickerPreviewStore((s) => s.frame === "diff");
   const visible = displayed || previewed;
   const focused = useWindowStore((s) => hasKeyboard(s, "diff"));
-  const focusRequest = useUIStore((s) => s.focusRequest);
   const diffHighlight = useUIStore((s) => s.diffHighlight);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -727,9 +727,7 @@ export default function DiffBuffer() {
     return () => cancelKeySequence("diff");
   }, [rows, focused]);
 
-  useEffect(() => {
-    if (focused) rootRef.current?.focus({ preventScroll: true });
-  }, [focused, focusRequest]);
+  useKeyboardFocus(rootRef, focused);
 
   useLayoutEffect(() => {
     const cursorChanged = previousCursor.current !== cursor;

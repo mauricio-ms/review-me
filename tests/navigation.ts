@@ -3,7 +3,8 @@ import { openFile, repoFixture, resetState } from "./fixtures";
 import { killFileBuffers, quitFile, quitWindow, showBuffer, showDiff, stepBuffer } from "../src/lib/buffers";
 import { goBack, goForward } from "../src/lib/history";
 import { positionOf, savePosition } from "../src/lib/project-view";
-import { deleteOtherWindows, deleteWindow, display, otherWindow, otherWindowFor, showProject, splitWindow } from "../src/lib/windows";
+import { revealFile } from "../src/lib/project";
+import { deleteOtherWindows, deleteWindow, display, focusTree, otherWindow, otherWindowFor, showProject, splitWindow } from "../src/lib/windows";
 import { useFilesStore } from "../src/state/files";
 import { samePlace, useHistoryStore, type Place } from "../src/state/history";
 import { useProjectStore } from "../src/state/project";
@@ -149,6 +150,63 @@ test("window cycling includes the tree and restores a hidden tree in a single-wi
   ws().keepOnly(1); ws().setTreeFocused(false); useProjectStore.getState().setTreeHidden(true);
   otherWindow(); equal(ws().treeFocused, true); equal(useProjectStore.getState().treeHidden, false);
   assert(inProjectMode(ws()));
+});
+
+test("the tree lets go of the keyboard when project mode ends under it", () => {
+  const log = ws().split(1, "row", "log");
+  display(openFile().id, 1); focusTree();
+  assert(inProjectMode(ws())); equal(ws().treeFocused, true); equal(ws().selected, 1);
+  // C-x 0 from the tree closes the window it opens files in: the main one here.
+  deleteWindow();
+  equal(ws().shown, { [log]: "log" }); equal(ws().selected, log); equal(ws().treeFocused, false);
+});
+
+test("the tree takes the keyboard only while it is on screen", () => {
+  useProjectStore.getState().setTreeHidden(true);
+  focusTree();
+  equal(ws().treeFocused, false); equal(useProjectStore.getState().treeHidden, true);
+  display(openFile().id, 1); focusTree();
+  equal(ws().treeFocused, true); equal(useProjectStore.getState().treeHidden, false);
+});
+
+test("no file open stays in the main window: back, split, quit and kill never put it beside", () => {
+  showProject(); showDiff(); assert(ws().recent.includes("project"));
+  const a = openFile();
+  const side = display(a.id, otherWindowFor(a.id, 1));
+  stepBuffer("back"); equal(ws().shown[side], "log");
+  ws().keepOnly(1); splitWindow("row");
+  equal(Object.values(ws().shown).sort(), ["diff", "log"]);
+  ws().keepOnly(1);
+  const helpSide = ws().split(1, "row", "help"); ws().select(helpSide);
+  useWindowStore.setState({ prev: { ...ws().prev, [helpSide]: ["project"] } });
+  quitWindow(); equal(windowOrder(ws().layout), [1]);
+  const b = openFile("b.ts");
+  const fileSide = ws().split(1, "row", b.id);
+  useWindowStore.setState({ prev: { ...ws().prev, [fileSide]: ["project"] } });
+  killFileBuffers([b.id]); equal(windowOrder(ws().layout), [1]);
+});
+
+/** The diff with a file beside it, then help taking the frame: the stash isn't project mode. */
+function frameTakenBesideFile() {
+  const a = openFile();
+  const side = ws().split(1, "row", a.id); ws().select(side);
+  showBuffer("help");
+  assert(ws().stash && !inProjectMode(ws()));
+  return a;
+}
+
+test("M-x project ends in the project buffer even when the frame was taken beside a file", () => {
+  const a = frameTakenBesideFile();
+  showProject();
+  assert(inProjectMode(ws())); assert(Object.values(ws().shown).includes(a.id));
+});
+
+test("C-x C-j from the diff reveals the file in the tree even when the frame was taken beside it", () => {
+  frameTakenBesideFile(); showDiff();
+  useUIStore.setState({ diffCursor: { path: "a.ts", line: 1 } });
+  revealFile();
+  assert(inProjectMode(ws())); equal(ws().treeFocused, true);
+  equal(useProjectStore.getState().treeCursor, "a.ts");
 });
 
 test("jump history deduplicates a line but keeps the same path at different revisions", () => {

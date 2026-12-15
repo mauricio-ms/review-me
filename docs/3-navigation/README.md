@@ -43,7 +43,7 @@ everything back.
 | Page | Feature |
 | --- | --- |
 | [keys-and-commands.md](keys-and-commands.md) | `M-x`, the keymap table, `C-h b` / `C-h m` / `C-h k`, the minibuffer, `y` / `n`, every key |
-| [windows-and-buffers.md](windows-and-buffers.md) | buffers, splits, the other window, `C-x b`, `C-x ←` / `→`, the diff taking the frame |
+| [windows-and-buffers.md](windows-and-buffers.md) | buffers, splits, the other window, `C-x b`, `C-x ←` / `→`, the diff taking the frame, where the keyboard goes |
 | [picker-previews.md](picker-previews.md) | candidates shown in place before `RET` |
 | [fuzzy-finder.md](fuzzy-finder.md) | `C-x C-f`: changed files first |
 | [repository-search.md](repository-search.md) | `C-x p g`: literal text across the revision |
@@ -56,8 +56,8 @@ everything back.
 
 ## Tests
 
-`test:keyboard` (dispatch, sequences, Vim coexistence), `test:navigation` (windows,
-buffers, jump history), `test:search`, `test:grep`, `test:previews` and `test:yank` in the
+`test:keyboard` (dispatch, sequences, Vim coexistence), `test:focus` (where the keyboard
+goes), `test:navigation` (windows, buffers, jump history), `test:search`, `test:grep`, `test:previews` and `test:yank` in the
 frontend; `fuzzy.rs`, `grep/tests.rs`, `preview.rs`, `counterpart.rs`, `xref/java.rs` and
 `xref/js/tests.rs` in the backend. See [testing](../5-development/testing.md).
 

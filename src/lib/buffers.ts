@@ -1,6 +1,7 @@
 import { useFilesStore, fileBuffer, type FileBuffer } from "../state/files";
 import { useUIStore } from "../state/ui";
 import {
+  fitsWindow,
   inProjectMode,
   isFileKey,
   isFrameKey,
@@ -113,7 +114,7 @@ export function quitWindow(): void {
       .map(([, key]) => key),
   );
   const next = (ws.prev[win] ?? []).find((k) =>
-    isFileKey(k) ? fileBuffer(k) !== undefined : !others.has(k),
+    isFileKey(k) ? fileBuffer(k) !== undefined : !others.has(k) && fitsWindow(ws, win, k),
   );
   const restored = next != null ? bringBackProject(win, next) : null;
   if (restored != null) {
@@ -182,7 +183,8 @@ export function stepBuffer(dir: "back" | "ahead"): void {
       .map(([, key]) => key),
   );
   const usable = (key: BufferKey) =>
-    key !== current && (isFileKey(key) ? fileBuffer(key) !== undefined : !elsewhere.has(key));
+    key !== current &&
+    (isFileKey(key) ? fileBuffer(key) !== undefined : !elsewhere.has(key) && fitsWindow(ws, win, key));
   let target = (dir === "back" ? ws.prev[win] : ws.ahead[win])?.find(usable);
   if (!target && dir === "back") {
     const ahead = new Set(ws.ahead[win] ?? []);

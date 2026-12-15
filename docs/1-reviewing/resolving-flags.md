@@ -58,8 +58,8 @@
 | --- | --- | --- |
 | Confirm and resolve | [`src/lib/resolve-flags.ts:27`](../../src/lib/resolve-flags.ts#L27) | `confirmAndResolve` |
 | `x` and `M-x resolve` | [`src/lib/resolve-flags.ts:14`](../../src/lib/resolve-flags.ts#L14) | `setResolveHandler`, `resolveAtCursor` |
-| In the diff | [`src/components/DiffBuffer.tsx:1060`](../../src/components/DiffBuffer.tsx#L1060) | `doResolve`, `rowForFlag` |
-| In the log | [`src/components/LogBuffer.tsx:330`](../../src/components/LogBuffer.tsx#L330) | `doResolve` |
+| In the diff | [`src/components/DiffBuffer.tsx:1058`](../../src/components/DiffBuffer.tsx#L1058) | `doResolve`, `rowForFlag` |
+| In the log | [`src/components/LogBuffer.tsx:328`](../../src/components/LogBuffer.tsx#L328) | `doResolve` |
 | The archive | [`src-tauri/src/tags.rs:480`](../../src-tauri/src/tags.rs#L480) | `resolve_flags`, `ResolvedFlag`, `FlagRef`, `flags_for_commits` |
 | The command | [`src-tauri/src/commands.rs:324`](../../src-tauri/src/commands.rs#L324) | `resolve_flags` |
 | Rewriting exports | [`src-tauri/src/notes.rs:127`](../../src-tauri/src/notes.rs#L127) | `sync_commits` |
@@ -95,7 +95,7 @@ pub fn resolve_flags(root: &Path, flags: &[FlagRef]) -> AppResult<()> {
 ```
 
 The log asks the backend for the exact flags first, so the question can count them
-([`src/components/LogBuffer.tsx:330`](../../src/components/LogBuffer.tsx#L330)):
+([`src/components/LogBuffer.tsx:328`](../../src/components/LogBuffer.tsx#L328)):
 
 ```ts
 const flags = await flagsForCommits(repoPath, oids);

@@ -9,6 +9,7 @@ import { versionLine } from "../lib/version";
 import { useRecentStore } from "../state/recent";
 import { useUIStore } from "../state/ui";
 import type { ProjectEntry } from "../types/repo";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 
 const GLASS_GLYPH = [
   "011110000",
@@ -86,7 +87,6 @@ const PROJECTS_SHOWN = 9;
  * opened yet), ready to open from the keyboard, and the keys that lead everywhere else.
  */
 export default function StartupDashboard() {
-  const focusRequest = useUIStore((s) => s.focusRequest);
   const openPicker = useUIStore((s) => s.openPicker);
   // Shared with `C-x p p` and `M-x project-paths`, so changes update this screen at once.
   const library = useRecentStore((s) => s.library);
@@ -125,9 +125,7 @@ export default function StartupDashboard() {
     };
   }, [setLibrary]);
 
-  useEffect(() => {
-    rootRef.current?.focus({ preventScroll: true });
-  }, [focusRequest]);
+  useKeyboardFocus(rootRef, true);
 
   const open = async (repo: ProjectEntry | undefined) => {
     if (!repo || opening) return false;

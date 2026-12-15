@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 
 import {
+  inProjectMode,
   isFileKey,
   isFrameKey,
+  mainWindow,
   onScreen,
   useWindowStore,
   type Layout,
@@ -16,6 +18,7 @@ import { useProjectStore } from "../state/project";
 import { usePickerPreviewStore } from "../state/picker-preview";
 import { useUIStore } from "../state/ui";
 import FileView from "./FileView";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 
 /**
  * The diff, log and help are rendered once (portals into these elements, from
@@ -88,16 +91,21 @@ export function FrameBufferPreview({ name }: { name: FrameBufferKey }) {
 
 /**
  * The project buffer with no file open. There is no viewer to take the keyboard, so the
- * tree does whenever this window would.
+ * tree does whenever this window would — when the tree is beside it, which is in the main
+ * window in project mode. Anywhere else the window keeps the keyboard itself, for the
+ * global keys, rather than leave it nowhere.
  */
 function NoFileOpen({ win }: { win: WindowId }) {
   const sourceLabel = useProjectStore((s) => s.sourceLabel);
   const wantsKeyboard = useWindowStore((s) => s.selected === win && !s.treeFocused);
+  const besideTree = useWindowStore((s) => inProjectMode(s) && mainWindow(s) === win);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (wantsKeyboard) focusTree();
-  }, [wantsKeyboard]);
+    if (wantsKeyboard && besideTree) focusTree();
+  }, [wantsKeyboard, besideTree]);
+  useKeyboardFocus(rootRef, wantsKeyboard && !besideTree);
   return (
-    <div className="project-viewer">
+    <div ref={rootRef} className="project-viewer" tabIndex={-1}>
       <div className="project-viewer-empty">
         <div className="empty-title">no file open{sourceLabel ? ` — ${sourceLabel}` : ""}</div>
         <div className="empty-hint">

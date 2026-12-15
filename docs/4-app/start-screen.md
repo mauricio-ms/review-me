@@ -10,7 +10,7 @@
 - **The start screen** lists up to nine recent repositories, most recent first, with
   their paths shortened against your home folder and a `worktree` badge on linked
   worktrees. `j` / `k` (or the arrows) move, `RET` opens, `1` … `9` open by number, and
-  a click opens.
+  a click opens. It takes the keyboard back whenever the minibuffer or a picker closes.
 - **Before anything was opened**, the start screen lists the projects
   [discovered](project-discovery.md) in your search folders instead, headed
   "Discovered projects". With neither, it says "nothing opened yet — M-x open to pick
@@ -59,7 +59,7 @@
 
 | Part | File | Symbol |
 | --- | --- | --- |
-| The start screen | [`src/components/StartupDashboard.tsx:88`](../../src/components/StartupDashboard.tsx#L88) | `StartupDashboard`, `PROJECTS_SHOWN` |
+| The start screen | [`src/components/StartupDashboard.tsx:89`](../../src/components/StartupDashboard.tsx#L89) | `StartupDashboard`, `PROJECTS_SHOWN` |
 | Its keys | [`src/lib/keymap.ts:136`](../../src/lib/keymap.ts#L136) | `START_KEYS` |
 | The folder browser | [`src/components/OpenRepoHost.tsx:36`](../../src/components/OpenRepoHost.tsx#L36) | `OpenRepoHost` |
 | Listing folders | [`src-tauri/src/fs_browse.rs:58`](../../src-tauri/src/fs_browse.rs#L58) | `list_file_system_entries` |
@@ -111,7 +111,9 @@ for (const entry of listing?.entries ?? []) {
 
 `tests/projects.tsx` (`npm run test:projects`): the folder picker hides dot folders until
 the filter starts with a dot; the start screen falls back to discovered projects and `/`
-opens the project switcher. `tests/loading.ts` covers opening and comparison loading.
+opens the project switcher. `tests/focus.tsx` (`npm run test:focus`): the start screen
+takes the keyboard back when the minibuffer closes. `tests/loading.ts` covers opening and
+comparison loading.
 `src-tauri/src/fs_browse.rs`:
 `lists_directories_first_and_names_case_insensitively_hidden_ones_too`.
 

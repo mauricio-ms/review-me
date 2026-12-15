@@ -90,10 +90,10 @@
 
 | Part | File | Symbol |
 | --- | --- | --- |
-| The buffer | [`src/components/LogBuffer.tsx:141`](../../src/components/LogBuffer.tsx#L141) | `LogBuffer`, `rangeTitle`, `RefLabel` |
-| Row badges | [`src/components/LogBuffer.tsx:37`](../../src/components/LogBuffer.tsx#L37) | `ReviewBadges` |
-| Range progress | [`src/components/LogBuffer.tsx:72`](../../src/components/LogBuffer.tsx#L72) | `ReviewProgress` |
-| Key handlers | [`src/components/LogBuffer.tsx:384`](../../src/components/LogBuffer.tsx#L384) | `handlers` |
+| The buffer | [`src/components/LogBuffer.tsx:142`](../../src/components/LogBuffer.tsx#L142) | `LogBuffer`, `rangeTitle`, `RefLabel` |
+| Row badges | [`src/components/LogBuffer.tsx:38`](../../src/components/LogBuffer.tsx#L38) | `ReviewBadges` |
+| Range progress | [`src/components/LogBuffer.tsx:73`](../../src/components/LogBuffer.tsx#L73) | `ReviewProgress` |
+| Key handlers | [`src/components/LogBuffer.tsx:382`](../../src/components/LogBuffer.tsx#L382) | `handlers` |
 | Loading and paging | [`src/lib/log.ts:34`](../../src/lib/log.ts#L34) | `loadLog`, `loadMoreLog`, `refreshCommitReviews`, `refreshLogCoverage`, `PAGE` |
 | Listed ref and base | [`src/lib/log.ts:20`](../../src/lib/log.ts#L20) | `logRef`, `logBase` |
 | Log state | [`src/state/log.ts:55`](../../src/state/log.ts#L55) | `useLogStore`, `epoch` |
@@ -162,7 +162,7 @@ for oid in walk {
 }
 ```
 
-Never showing 100% too early ([`src/components/LogBuffer.tsx:72`](../../src/components/LogBuffer.tsx#L72)):
+Never showing 100% too early ([`src/components/LogBuffer.tsx:73`](../../src/components/LogBuffer.tsx#L73)):
 
 ```ts
 const done = coverage ? coverage.reviewed + coverage.ignored : 0;

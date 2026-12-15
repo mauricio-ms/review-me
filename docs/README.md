@@ -76,7 +76,7 @@ mode.
 | Page | Feature |
 | --- | --- |
 | [Keys and commands](3-navigation/keys-and-commands.md) | `M-x`, the keymap table, help, the minibuffer, `y` / `n`, every key |
-| [Windows and buffers](3-navigation/windows-and-buffers.md) | splits, the other window, `C-x b`, `C-x ←` / `→`, the diff taking the frame |
+| [Windows and buffers](3-navigation/windows-and-buffers.md) | splits, the other window, `C-x b`, `C-x ←` / `→`, the diff taking the frame, where the keyboard goes |
 | [Picker previews](3-navigation/picker-previews.md) | candidates shown in place before `RET` |
 | [The file finder](3-navigation/fuzzy-finder.md) | `C-x C-f`: changed files first |
 | [Repository search](3-navigation/repository-search.md) | `C-x p g`: literal text across the revision |
@@ -124,7 +124,7 @@ mode.
 | The viewer | `src/components/FileView.tsx`, `src/editor/` (`diff-marks.ts`, `overview-ruler.ts`, `occurrences.ts`, `markdown-view.ts`, `jsdoc.ts`, `languages.ts`) |
 | Images | `src/components/ImageView.tsx`, `src/lib/images.ts` |
 | Keys, commands, help, minibuffer | `src/lib/keymap.ts`, `src/lib/key-dispatch.ts`, `src/components/useCommands.ts`, `src/components/HelpBuffer.tsx`, `src/components/Minibuffer.tsx`, `src/state/minibuffer.ts` |
-| Windows and buffers | `src/state/windows.ts`, `src/lib/windows.ts`, `src/lib/buffers.ts`, `src/components/Window.tsx`, `src/components/AppShell.tsx` |
+| Windows and buffers | `src/state/windows.ts`, `src/lib/windows.ts`, `src/lib/buffers.ts`, `src/components/Window.tsx`, `src/components/AppShell.tsx`, `src/components/useKeyboardFocus.ts` |
 | Pickers and previews | `src/components/NeoPicker.tsx`, `src/lib/picker-preview.ts`, `src-tauri/src/preview.rs` |
 | Finding files and text | `src/components/FuzzyFinderHost.tsx`, `src-tauri/src/fuzzy.rs`, `src/lib/grep.ts`, `src-tauri/src/grep.rs` |
 | Search | `src/lib/swiper.ts`, `src/editor/swiper.ts`, `src/lib/swiper-list.ts`, `src/state/search.ts` |

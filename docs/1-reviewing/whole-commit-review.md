@@ -49,8 +49,8 @@
 | --- | --- | --- |
 | Asking and marking | [`src/lib/whole-commit.ts:63`](../../src/lib/whole-commit.ts#L63) | `reviewWholeCommits` |
 | `M-x review-commit` | [`src/lib/whole-commit.ts:28`](../../src/lib/whole-commit.ts#L28) | `reviewCommitHere`, `setLogReviewHandler` |
-| `r` on the commit's row | [`src/components/DiffBuffer.tsx:1021`](../../src/components/DiffBuffer.tsx#L1021) | `doReview` |
-| `r` in the log | [`src/components/LogBuffer.tsx:384`](../../src/components/LogBuffer.tsx#L384) | `handlers.review`, `doReview` |
+| `r` on the commit's row | [`src/components/DiffBuffer.tsx:1019`](../../src/components/DiffBuffer.tsx#L1019) | `doReview` |
+| `r` in the log | [`src/components/LogBuffer.tsx:382`](../../src/components/LogBuffer.tsx#L382) | `handlers.review`, `doReview` |
 | The plan and the write | [`src-tauri/src/whole_commit.rs:33`](../../src-tauri/src/whole_commit.rs#L33) | `plan`, `mark_reviewed`, `WholeCommit` |
 | What is still unreviewed | [`src-tauri/src/coverage.rs:164`](../../src-tauri/src/coverage.rs#L164) | `unreviewed` |
 | One write for many scopes | [`src-tauri/src/tags.rs:366`](../../src-tauri/src/tags.rs#L366) | `add_reviewed_batch`, `MarkTarget` |

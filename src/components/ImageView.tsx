@@ -27,6 +27,7 @@ import type { FileBuffer } from "../state/files";
 import { useRepoStore } from "../state/repo";
 import { useUIStore } from "../state/ui";
 import { useWindowStore, type WindowId } from "../state/windows";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 
 type Loaded =
   | { state: "reading" }
@@ -181,9 +182,6 @@ export default function ImageView({
   peek: boolean;
 }) {
   const windowFocused = useWindowStore((s) => s.selected === win && !s.treeFocused);
-  const modalDepth = useUIStore((s) => s.modalDepth);
-  const focusRequest = useUIStore((s) => s.focusRequest);
-  const focused = windowFocused && modalDepth === 0 && !peek;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const before = useBefore(change?.before ?? null);
   // Before and after share one scale — the smaller of their fits — so a picture that
@@ -197,9 +195,7 @@ export default function ImageView({
   const shared =
     before && fits.before != null && fits.after != null ? Math.min(fits.before, fits.after) : null;
 
-  useEffect(() => {
-    if (focused) rootRef.current?.focus({ preventScroll: true });
-  }, [focused, focusRequest]);
+  useKeyboardFocus(rootRef, windowFocused && !peek);
 
   const svg = isSvgPath(buffer.path);
   const noText = () =>

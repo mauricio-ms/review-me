@@ -18,6 +18,7 @@ import { useSearchStore } from "../state/search";
 import { useUIStore, type HelpView } from "../state/ui";
 import { hasKeyboard, useWindowStore } from "../state/windows";
 import { type AppCommand, type CommandClose, useCommands } from "./useCommands";
+import { useKeyboardFocus } from "./useKeyboardFocus";
 
 type Row = {
   /** The keys — or, in the `M-x only` section, the command's name. */
@@ -94,7 +95,6 @@ const noClose: CommandClose = () => {};
 export default function HelpBuffer() {
   const view = useUIStore((s) => s.help);
   const focused = useWindowStore((s) => hasKeyboard(s, "help"));
-  const focusRequest = useUIStore((s) => s.focusRequest);
   const openMinibuffer = useMinibufferStore((s) => s.open);
 
   const { all } = useCommands(noClose);
@@ -104,9 +104,7 @@ export default function HelpBuffer() {
   const [searchRow, setSearchRow] = useState<string | null>(null);
   const matcher = useSearchStore((s) => s.visible ? s.matcher : null);
 
-  useEffect(() => {
-    if (focused) rootRef.current?.focus({ preventScroll: true });
-  }, [focused, focusRequest]);
+  useKeyboardFocus(rootRef, focused);
 
   // A new view (C-h b after C-h m, help from another buffer) starts unfiltered.
   useEffect(() => {

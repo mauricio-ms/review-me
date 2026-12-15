@@ -82,7 +82,7 @@
 | The editor | [`src/components/NoteEditorHost.tsx:83`](../../src/components/NoteEditorHost.tsx#L83) | `NoteEditorHost`, `HINT` |
 | Vim's `:w`, `:wq`, `:q!` | [`src/editor/vim-modal.ts:29`](../../src/editor/vim-modal.ts#L29) | `claimModalEditor`, `defineModalEditorVim` |
 | Saving | [`src/lib/review-actions.ts:231`](../../src/lib/review-actions.ts#L231) | `saveNote` |
-| Note rows in the diff | [`src/components/DiffBuffer.tsx:308`](../../src/components/DiffBuffer.tsx#L308) | `placeNotes` |
+| Note rows in the diff | [`src/components/DiffBuffer.tsx:309`](../../src/components/DiffBuffer.tsx#L309) | `placeNotes` |
 | Editing in place | [`src-tauri/src/tags.rs:452`](../../src-tauri/src/tags.rs#L452) | `set_flag_note` |
 | Keeping exports current | [`src-tauri/src/commands.rs:51`](../../src-tauri/src/commands.rs#L51) | `sync_notes` |
 | The export | [`src-tauri/src/notes.rs:121`](../../src-tauri/src/notes.rs#L121) | `sync_commit`, `sync_commits`, `export`, `gather` |
