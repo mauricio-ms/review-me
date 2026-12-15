@@ -446,3 +446,22 @@ fn file_read_commands_respect_the_requested_revision_from_a_nested_repo_path() {
         "dirty worktree\n"
     );
 }
+
+#[test]
+fn image_reads_open_the_repository_and_read_each_side_of_a_change() {
+    let fixture = TestRepo::new();
+    fixture.write("logo.png", [0x89, b'P', b'N', b'G', 0, 1]);
+    let base = fixture.commit("logo");
+    fixture.write("logo.png", [0x89, b'P', b'N', b'G', 0, 2]);
+    let tip = fixture.commit("new logo");
+    fixture.write("logo.png", [0x89, b'P', b'N', b'G', 0, 3]);
+
+    let read = |source: ProjectSource| read_image_bytes(fixture.arg(), source, "logo.png".into());
+    assert_eq!(read(ProjectSource::Commit { oid: base }).unwrap(), [0x89, b'P', b'N', b'G', 0, 1]);
+    assert_eq!(read(ProjectSource::Commit { oid: tip }).unwrap(), [0x89, b'P', b'N', b'G', 0, 2]);
+    assert_eq!(read(ProjectSource::Worktree).unwrap(), [0x89, b'P', b'N', b'G', 0, 3]);
+    let missing = TestRepo::new();
+    let elsewhere = tempfile::tempdir().unwrap();
+    assert!(read_image_bytes(elsewhere.path().to_str().unwrap().into(), ProjectSource::Worktree, "logo.png".into()).is_err());
+    assert!(read_image_bytes(missing.arg(), ProjectSource::Worktree, "logo.png".into()).is_err());
+}

@@ -254,6 +254,28 @@ pub async fn read_preview(repo: String, source: ProjectSource, path: String) -> 
     }).await.map_err(|e| crate::error::AppError::Repo(format!("preview failed: {e}")))?
 }
 
+/// A repo-relative image's bytes from `source` (`revision::read_image`), opened fresh.
+pub fn read_image_bytes(repo: String, source: ProjectSource, path: String) -> AppResult<Vec<u8>> {
+    let repository = repo::open(&PathBuf::from(repo))?;
+    let root = repo::root(&repository)?;
+    revision::read_image(&repository, &source, &root, &path)
+}
+
+/// An image file's raw bytes for the viewer, sent as they are: the frontend receives an
+/// `ArrayBuffer`, not a JSON array of numbers. Read on a blocking worker, since an image
+/// can run to megabytes.
+#[tauri::command]
+pub async fn read_image(
+    repo: String,
+    source: ProjectSource,
+    path: String,
+) -> AppResult<tauri::ipc::Response> {
+    let bytes = tauri::async_runtime::spawn_blocking(move || read_image_bytes(repo, source, path))
+        .await
+        .map_err(|e| crate::error::AppError::Repo(format!("image read failed: {e}")))??;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
 /// Tags belonging to `scope` (the active comparison), re-anchored against it.
 #[tauri::command]
 pub fn load_tags(repo: String, scope: ReviewScope) -> AppResult<TagStore> {

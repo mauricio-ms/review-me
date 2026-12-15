@@ -25,6 +25,7 @@ import { recordJump } from "./jumps";
 import { armRepeat } from "./key-dispatch";
 import { forgetPositions, placeCursor } from "./project-view";
 import { display, focusTree, otherWindowFor, showProject, targetWindow } from "./windows";
+import { rasterImageMime, readPicture } from "./images";
 import { listRepoDir, readFile } from "./tauri";
 
 /** The repo + revision every project read below goes through. */
@@ -238,12 +239,22 @@ export function revealFile(): void {
   if (change) void previewFile(change.path, sideChoice(change.status === "deleted" ? "old" : "new"));
 }
 
-/** A file's text at a revision — or, when it can't be read, a note saying why. */
-async function readText(repo: string, source: ProjectSource, path: string): Promise<string> {
+/**
+ * What a buffer holds once read: a file's text at a revision, or a raster image's picture
+ * (and no text) — or, when it can't be read, a note saying why.
+ */
+async function readContent(
+  repo: string,
+  source: ProjectSource,
+  path: string,
+): Promise<Pick<FileBuffer, "content" | "image">> {
   try {
-    return await readFile(repo, source, path);
+    if (rasterImageMime(path)) {
+      return { content: "", image: await readPicture(repo, source, path) };
+    }
+    return { content: await readFile(repo, source, path), image: undefined };
   } catch (e) {
-    return `// failed to read ${path}\n// ${String(e)}`;
+    return { content: `// failed to read ${path}\n// ${String(e)}`, image: undefined };
   }
 }
 
@@ -251,10 +262,10 @@ async function readText(repo: string, source: ProjectSource, path: string): Prom
 async function readInto(buffer: FileBuffer): Promise<void> {
   const repo = useRepoStore.getState().repoPath;
   if (!repo) return;
-  const content = await readText(repo, buffer.source, buffer.path);
+  const read = await readContent(repo, buffer.source, buffer.path);
   const now = fileBuffer(buffer.id);
   if (now && sameSource(now.source, buffer.source)) {
-    useFilesStore.getState().update(buffer.id, { content });
+    useFilesStore.getState().update(buffer.id, read);
   }
 }
 
@@ -372,7 +383,7 @@ export async function previewFile(
   if (!repo || !treeBrowsing()) return;
   let key = (findFileBuffer(choice.source, path) ?? previewOf(choice.source, path))?.id;
   if (!key) {
-    const content = await readText(repo, choice.source, path);
+    const read = await readContent(repo, choice.source, path);
     const now = useRepoStore.getState();
     if (
       seq !== previewSeq ||
@@ -387,7 +398,7 @@ export async function previewFile(
       path,
       source: choice.source,
       sourceLabel: choice.label,
-      content,
+      ...read,
     };
     useFilesStore.getState().setPreview(buffer);
     key = buffer.id;

@@ -1,3 +1,4 @@
+use std::io::Read;
 use std::path::Path;
 
 use git2::{ObjectType, Oid, Repository, Tree, TreeWalkMode, TreeWalkResult};
@@ -40,6 +41,33 @@ pub fn tree<'r>(repo: &'r Repository, source: &ProjectSource) -> AppResult<Optio
 
 /// A repo-relative file's text content from `source`.
 pub fn read_file(repo: &Repository, source: &ProjectSource, root: &Path, rel: &str) -> AppResult<String> {
+    String::from_utf8(read_bytes(repo, source, root, rel, None)?)
+        .map_err(|_| AppError::Repo(format!("{rel} is not valid UTF-8")))
+}
+
+/// The most `read_image` returns: an image past it is a reason to say so, not to ship it
+/// across the IPC boundary and decode it.
+pub const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+
+/// A repo-relative file's raw bytes from `source`, for the viewer to show as an image —
+/// whatever they are: the viewer decodes them, and says so when it can't.
+pub fn read_image(repo: &Repository, source: &ProjectSource, root: &Path, rel: &str) -> AppResult<Vec<u8>> {
+    read_bytes(repo, source, root, rel, Some(MAX_IMAGE_BYTES))
+}
+
+/// A repo-relative file's bytes from `source`, refused past `limit` bytes. The working
+/// tree is read only inside the repository (a symlink may point within it); a revision
+/// only from its own tree, never falling back to the disk.
+fn read_bytes(
+    repo: &Repository,
+    source: &ProjectSource,
+    root: &Path,
+    rel: &str,
+    limit: Option<u64>,
+) -> AppResult<Vec<u8>> {
+    let too_big = |limit: u64| {
+        AppError::Repo(format!("{rel} is over the {} MiB limit", limit / (1024 * 1024)))
+    };
     match tree(repo, source)? {
         None => {
             let full = root.join(rel);
@@ -48,15 +76,29 @@ pub fn read_file(repo: &Repository, source: &ProjectSource, root: &Path, rel: &s
             if !canonical.starts_with(root) {
                 return Err(AppError::Repo("path escapes the repository".into()));
             }
-            Ok(std::fs::read_to_string(canonical)?)
+            let Some(limit) = limit else {
+                return Ok(std::fs::read(canonical)?);
+            };
+            let mut bytes = Vec::new();
+            std::fs::File::open(canonical)?
+                .take(limit + 1)
+                .read_to_end(&mut bytes)?;
+            if bytes.len() as u64 > limit {
+                return Err(too_big(limit));
+            }
+            Ok(bytes)
         }
         Some(tree) => {
             let entry = tree
                 .get_path(Path::new(rel))
                 .map_err(|_| AppError::Repo(format!("{rel} is not in this revision")))?;
             let blob = entry.to_object(repo)?.peel_to_blob()?;
-            String::from_utf8(blob.content().to_vec())
-                .map_err(|_| AppError::Repo(format!("{rel} is not valid UTF-8")))
+            if let Some(limit) = limit {
+                if blob.size() as u64 > limit {
+                    return Err(too_big(limit));
+                }
+            }
+            Ok(blob.content().to_vec())
         }
     }
 }
@@ -271,6 +313,87 @@ mod tests {
         for oid in ["bad", "1111111111111111111111111111111111111111"] {
             assert!(read_file(&fixture.repo, &ProjectSource::Commit { oid: oid.into() }, fixture.path(), "file.txt").is_err());
         }
+    }
+
+    /// A PNG's signature and a byte that is no UTF-8 anywhere: what a text read refuses.
+    const PNG_BYTES: &[u8] = &[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff];
+
+    #[test]
+    fn images_read_as_raw_bytes_from_the_worktree_and_from_a_revision() {
+        let fixture = crate::test_support::TestRepo::new();
+        fixture.write("img/logo.png", PNG_BYTES);
+        let oid = fixture.commit("logo");
+        // The checkout moves on; the revision keeps the bytes it committed.
+        fixture.write("img/logo.png", [0x89, b'P', b'N', b'G']);
+        let committed = ProjectSource::Commit { oid };
+
+        assert_eq!(
+            read_image(&fixture.repo, &committed, fixture.path(), "img/logo.png").unwrap(),
+            PNG_BYTES
+        );
+        assert_eq!(
+            read_image(&fixture.repo, &ProjectSource::Worktree, fixture.path(), "img/logo.png").unwrap(),
+            [0x89, b'P', b'N', b'G']
+        );
+        // The same bytes are no text.
+        assert!(read_file(&fixture.repo, &committed, fixture.path(), "img/logo.png").is_err());
+    }
+
+    #[test]
+    fn byte_reads_are_refused_past_their_limit_on_both_sides() {
+        let fixture = crate::test_support::TestRepo::new();
+        fixture.write("big.png", [7u8; 64]);
+        let committed = ProjectSource::Commit { oid: fixture.commit("big") };
+        for source in [&committed, &ProjectSource::Worktree] {
+            let at_limit = read_bytes(&fixture.repo, source, fixture.path(), "big.png", Some(64));
+            assert_eq!(at_limit.unwrap().len(), 64);
+            let error = read_bytes(&fixture.repo, source, fixture.path(), "big.png", Some(63))
+                .unwrap_err()
+                .to_string();
+            assert!(error.contains("big.png is over the"), "{error}");
+        }
+    }
+
+    #[test]
+    fn image_reads_keep_the_repository_boundary_and_the_revision() {
+        let fixture = crate::test_support::TestRepo::new();
+        fixture.write("dir/inside.png", PNG_BYTES);
+        let committed = ProjectSource::Commit { oid: fixture.commit("inside") };
+        fixture.write("untracked.png", PNG_BYTES);
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.png"), PNG_BYTES).unwrap();
+        let absolute = outside.path().join("secret.png");
+
+        let read = |source: &ProjectSource, path: &str| {
+            read_image(&fixture.repo, source, fixture.path(), path).map_err(|e| e.to_string())
+        };
+        assert!(read(&ProjectSource::Worktree, absolute.to_str().unwrap())
+            .unwrap_err()
+            .contains("path escapes the repository"));
+        // Neither a missing path nor a folder is an image, and a revision never falls
+        // back to what is on disk.
+        for source in [&committed, &ProjectSource::Worktree] {
+            assert!(read(source, "missing.png").is_err());
+            assert!(read(source, "dir").is_err());
+        }
+        assert!(read(&committed, "untracked.png").unwrap_err().contains("is not in this revision"));
+        let unknown = ProjectSource::Commit { oid: "1111111111111111111111111111111111111111".into() };
+        assert!(read(&unknown, "dir/inside.png").is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn image_reads_follow_internal_symlinks_and_refuse_external_ones() {
+        use std::os::unix::fs::symlink;
+        let fixture = crate::test_support::TestRepo::new();
+        fixture.write("inside.png", PNG_BYTES);
+        let outside = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(outside.path(), PNG_BYTES).unwrap();
+        symlink("inside.png", fixture.path().join("internal.png")).unwrap();
+        symlink(outside.path(), fixture.path().join("external.png")).unwrap();
+        let read = |path: &str| read_image(&fixture.repo, &ProjectSource::Worktree, fixture.path(), path);
+        assert_eq!(read("internal.png").unwrap(), PNG_BYTES);
+        assert!(read("external.png").unwrap_err().to_string().contains("path escapes the repository"));
     }
 
     #[test]

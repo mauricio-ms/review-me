@@ -58,6 +58,7 @@ pub fn run() {
             commands::create_directory,
             commands::read_file,
             commands::read_preview,
+            commands::read_image,
             commands::load_tags,
             commands::flags_for_commits,
             commands::resolve_flags,

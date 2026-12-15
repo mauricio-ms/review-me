@@ -306,6 +306,12 @@ const VIEWER_KEYS = [
     action: "follow-link",
     doc: "follow the Markdown link at the cursor: a file, a heading, a folder in the tree",
   },
+  {
+    keys: ["C-c C-c"],
+    action: "toggle-display",
+    command: "image-toggle-display",
+    doc: "an SVG: the picture ↔ its source (Emacs's image-toggle-display)",
+  },
   { keys: ["M-g g"], action: "goto-line", doc: "go to line" },
   {
     keys: ["C-s"],

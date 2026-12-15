@@ -1411,6 +1411,75 @@ kbd {
   min-height: 0;
 }
 
+/* ---------- images in the viewer (components/ImageView.tsx) ----------
+   Each picture is fitted to its pane — a small icon enlarged by whole multiples, a big
+   screenshot shrunk — on a checkerboard behind its own box, so transparent pixels read
+   as such. Before and after share the window side by side. */
+
+/* The panes' frames share one row and their captions another, so before and after line
+   up even when one caption wraps. */
+.image-view {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 1px;
+  background: var(--bg-3);
+  outline: none;
+}
+
+.image-pane {
+  display: contents;
+}
+
+.image-frame {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--bg-0);
+}
+
+.image-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  /* A conic checkerboard: square cells, without the seams diagonal stops leave in WebKit. */
+  background:
+    conic-gradient(var(--bg-3) 25%, transparent 0 50%, var(--bg-3) 0 75%, transparent 0) 0 0 / 16px 16px,
+    var(--bg-1);
+}
+
+.image-note {
+  color: var(--fg-faint);
+  text-align: center;
+}
+
+.image-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 12px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--bg-3);
+  background: var(--bg-1);
+  color: var(--fg-dim);
+  font-family: var(--mono);
+  font-size: var(--fs-ui);
+}
+
+.image-label {
+  color: var(--fg-0);
+  font-weight: 600;
+}
+
+.image-rev {
+  color: var(--accent-violet);
+}
+
 /* ---------- Markdown rendered in the viewer (editor/markdown-view.ts) ----------
    Before the change marks and flags, which must win over a code block's panel: they
    share its specificity and come later. Backgrounds stay see-through, as the active

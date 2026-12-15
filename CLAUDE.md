@@ -76,7 +76,7 @@ symbol index per language in a global `Mutex`.
 - `repo.rs` open/validate, `RepoInfo` (incl. `review_branch_ref`, the branch the UI starts reviewing). `project_discovery.rs` Projectile-style git repo/worktree scanner (stops at first `.git`, skips hidden/noise dirs and symlink cycles) + nucleo fuzzy ranking. `repo_library.rs` `repo-library.json` persistence for recent repos, search roots (`searchPaths`), cached `discovered` projects, and `ignoredPaths`. `branches.rs` local/remote ref discovery + `resolve()` → (base tip, target tip, merge base).
 - `commits.rs` `list(repo, ref, skip, limit)` → a newest-first page of `CommitInfo`s, each with its ref `Decoration`s (filled by `list` only), and `resolve(repo, rev)` → (oid, **first** parent oid, info, full message). Any revision resolves (full oid, abbreviation, `HEAD~2`), but only full oids may reach a `DiffSpec`/`ReviewScope`.
 - `diff.rs` `compute(repo, &DiffSpec)` → `DiffSummary { comparison, files }` (`ChangedFile`/`Hunk`/`DiffLine`). See "Comparisons" below.
-- `revision.rs` `ProjectSource` (worktree | commit) and tree-backed content/listing/file-list reads.
+- `revision.rs` `ProjectSource` (worktree | commit) and tree-backed content/listing/file-list reads, including `read_image`'s bounded raw bytes.
 - `preview.rs` bounded text reads for picker previews (2 MiB, regular files only,
   UTF-8 without NUL bytes); `read_preview` runs on a blocking worker and never writes.
 - `grep.rs` literal smart-case search over `ProjectSource`, bounded text reads and
@@ -621,6 +621,25 @@ is independent: `ShownBlock.words` follows `useUIStore.diffHighlight` (`C-x v w`
 `M-x diffmode`) on visible new and removed lines. Block widgets must come from a
 `StateField`, never a view plugin — CodeMirror rejects them there.
 
+**Images show as pictures** (`components/ImageView.tsx`, `lib/images.ts`), in place of
+the editor. A raster image (by extension: png, jpeg, gif, webp, avif, bmp, ico, apng) is
+read as raw bytes by `read_image` (`revision::read_image`, ≤ 32 MiB, the same repository
+boundary as `read_file`; a `tauri::ipc::Response`, so it arrives as an `ArrayBuffer`). It is
+kept as a data URL in `FileBuffer.image`, with `content` `""`. A failed read leaves `image`
+unset and the failure in `content`, shown as text. An SVG stays text: its picture is drawn
+from `content` (`svgPicture`), and `C-c C-c` / `M-x image-toggle-display` switches it to
+its source through the same `rawMarkup` set Markdown uses. A grep/xref preview at a line
+shows the source. Every picture goes through `<img>`, which runs no script and fetches
+nothing. `pictureChange` names the image's old side (`baseSource`, the old path for a
+rename) when the buffer reads the comparison's new side; `ImageView` reads it itself and
+drops a late reply once the comparison names another. Before and after share one scale
+(the smaller of their `fitScale`s) and a grid row, so a change of size shows. When a picture replaces a mounted
+editor, `FileView` drops the view (`setView(null)`, `registerFileView(…, null)`), so no
+command reads a destroyed one. Images have no lines: `ImageView` dispatches the `viewer`
+keymap itself, `r` / `!` / `u` take the whole file, and the line keys say so. `] f` walks
+changed images along with text files (other binary files are still skipped).
+`npm run test:images` covers them.
+
 **Markdown renders in place** (`editor/markdown-view.ts`, on for `.md`/`.markdown`/`.mkd`
 unless `M-x markdown-markup` put the buffer in `useFilesStore.rawMarkup`). The document stays
 the file's text — line 42 is still line 42 — so everything line-anchored (change marks,
@@ -991,6 +1010,7 @@ instrumentation), `test:algorithms`, `test:navigation`, `test:loading`, `test:ke
 `test:review`, `test:log` (full-range progress, paging, refresh and stale replies),
 `test:grep` (bottom search picker, scopes, dismissal, project navigation and cancellation),
 `test:previews` (grep/xref/buffer candidates, focus, adoption, restoration and stale reads),
+`test:images` (pictures, before/after, failures, stale old-side reads, keys, SVG toggle),
 `test:jsdoc` (documentation highlighting), `test:markdown` (layout and
 navigation), and `test:resolve` (flag selection, confirmation and resolution).
 

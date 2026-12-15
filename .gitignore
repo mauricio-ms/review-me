@@ -34,3 +34,6 @@ sample-frontend/
 
 # generated standalone JSDoc example
 sample-jsdoc/
+
+# generated image example (scripts/make-image-sample.sh)
+sample-images/

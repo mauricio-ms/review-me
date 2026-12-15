@@ -154,6 +154,19 @@ export function readFile(
   return invoke<string>("read_file", { repo, source, path });
 }
 
+/**
+ * An image file's raw bytes (at most 32 MiB). The app receives them as an `ArrayBuffer`;
+ * a JSON bridge (the demo recorder's) as an array of numbers — both read the same.
+ */
+export async function readImage(
+  repo: string,
+  source: ProjectSource,
+  path: string,
+): Promise<Uint8Array> {
+  const bytes = await invoke<ArrayBuffer | number[]>("read_image", { repo, source, path });
+  return new Uint8Array(bytes);
+}
+
 /** Read at most 2 MiB of text for a temporary preview, on a backend worker. */
 export function readPreview(repo: string, source: ProjectSource, path: string): Promise<string> {
   return invoke<string>("read_preview", { repo, source, path });

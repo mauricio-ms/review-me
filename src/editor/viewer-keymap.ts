@@ -3,6 +3,7 @@ import { EditorView, keymap, type KeyBinding as CmKeyBinding } from "@codemirror
 import { getCM } from "@replit/codemirror-vim";
 
 import { quitFile } from "../lib/buffers";
+import { toggleImageDisplay } from "../lib/images";
 import { recordJump } from "../lib/jumps";
 import { KEYMAP, type ViewerAction } from "../lib/keymap";
 import { followLinkAtCursor } from "../lib/markdown";
@@ -52,6 +53,7 @@ export const VIEWER_HANDLERS: Record<ViewerAction, ViewerHandler> = {
   references: () => void findUsages(),
   "follow-link": () => void followLinkAtCursor(),
   "goto-line": promptGotoLine,
+  "toggle-display": () => toggleImageDisplay(),
   swiper: () => swiperHere(),
   "search-next": (count) => swiperHere({ direction: 1, count }),
   "search-prev": (count) => swiperHere({ direction: -1, count }),

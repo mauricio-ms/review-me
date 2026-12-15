@@ -64,6 +64,9 @@ fn dispatch(cmd: &str, a: &Value) -> Result<Value, String> {
             arg(a, "source")?,
             arg(a, "path")?,
         ))),
+        // The app sends raw bytes; over JSON they are an array of numbers, which the
+        // frontend reads the same way.
+        "read_image" => call!(a, commands::read_image_bytes, "repo", "source", "path"),
         "load_tags" => call!(a, commands::load_tags, "repo", "scope"),
         "flags_for_commits" => call!(a, commands::flags_for_commits, "repo", "oids"),
         "resolve_flags" => call!(a, commands::resolve_flags, "repo", "scope", "flags"),

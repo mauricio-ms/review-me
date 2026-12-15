@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import type { Picture } from "../lib/images";
 import type { ProjectSource } from "../types/repo";
 import type { FileBufferId } from "./windows";
 
@@ -15,8 +16,14 @@ export type FileBuffer = {
   source: ProjectSource;
   /** How to name `source` (e.g. "feature@e780b4a"); null = the working tree. */
   sourceLabel: string | null;
-  /** The text, or null while it is being read. */
+  /** The text, or null while it is being read — "" for a raster image, which has none. */
   content: string | null;
+  /**
+   * A raster image's picture (`lib/images.ts`), once read; absent for text, and for an
+   * image that couldn't be read, whose `content` then says why. An SVG is text: its
+   * picture is drawn from `content`.
+   */
+  image?: Picture;
 };
 
 let nextId = 1;
@@ -35,8 +42,8 @@ type FilesState = {
    */
   preview: FileBuffer | null;
   /**
-   * The Markdown buffers shown as their raw text (`M-x markdown-markup`) rather than
-   * rendered in place.
+   * The buffers shown as their raw text rather than rendered: Markdown (`M-x
+   * markdown-markup`) and SVGs, which otherwise show as pictures (`C-c C-c`).
    */
   rawMarkup: ReadonlySet<FileBufferId>;
   add: (buffer: FileBuffer) => void;

@@ -18,6 +18,7 @@ import {
   openFileNoteEditor,
   openNoteEditor,
 } from "../lib/notes";
+import { isSvgPath, toggleImageDisplay } from "../lib/images";
 import { isMarkdownPath } from "../lib/markdown";
 import { applyComparison, refreshDiff } from "../lib/open-repo";
 import { resizeTree, revealFile, toggleChangedOnly, toggleTree } from "../lib/project";
@@ -85,6 +86,7 @@ export type CommandId =
   | "forward"
   | "changed"
   | "markdown-markup"
+  | "image-toggle-display"
   | "next-unreviewed"
   | "prev-unreviewed"
   | "close"
@@ -169,6 +171,7 @@ export function useCommands(close: CommandClose): {
   const openFile = useCurrentFile();
   const openPath = openFile?.path ?? null;
   const openMarkdown = openPath != null && isMarkdownPath(openPath);
+  const openSvg = openPath != null && isSvgPath(openPath);
   const rawMarkup = useFilesStore((s) => (openFile ? s.rawMarkup.has(openFile.id) : false));
   const projectFilter = useProjectStore((s) => s.filter);
   // Selecting lengths, not the arrays: the labels only need how far there is to go,
@@ -688,6 +691,18 @@ export function useCommands(close: CommandClose): {
       run: () => {
         close();
         if (openFile) useFilesStore.getState().toggleRawMarkup(openFile.id);
+      },
+    },
+    {
+      id: "image-toggle-display",
+      name: "image-toggle-display",
+      aliases: ["svg", "image-source", "raw", "render"],
+      label: rawMarkup ? "show this SVG as a picture" : "show this SVG's source",
+      buffer: "project",
+      enabled: openSvg,
+      run: () => {
+        close();
+        toggleImageDisplay();
       },
     },
     {

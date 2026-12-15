@@ -4,6 +4,7 @@ import type { ChangedFile, DiffLine, DiffSummary } from "../types/diff";
 import { sameSource, type ProjectSource } from "../types/repo";
 import { currentFile } from "./buffers";
 import { changedFileOrder } from "./changed-tree";
+import { isImagePath } from "./images";
 import { ambientSource, baseSource, openFileFromDiff } from "./project";
 import { projectCursor, setProjectCursor } from "./project-view";
 import { refineHunk, type WordSeg } from "./word-diff";
@@ -200,7 +201,8 @@ export function gotoChange(step: 1 | -1, count = 1): void {
 export function gotoChangedFile(step: 1 | -1, count = 1): void {
   const ui = useUIStore.getState();
   const diff = useRepoStore.getState().diff;
-  const files = changedFileOrder(diff?.files ?? []).filter((f) => !f.binary);
+  // A binary file has nothing to open at, unless it's an image: that shows as itself.
+  const files = changedFileOrder(diff?.files ?? []).filter((f) => !f.binary || isImagePath(f.path));
   if (files.length === 0) {
     ui.showFlash("The comparison on screen changes no files");
     return;

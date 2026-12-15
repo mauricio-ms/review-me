@@ -22,6 +22,7 @@ import { defineNavVim } from "../editor/vim-nav";
 import { visualLines } from "../editor/visual-lines";
 import { xrefClick } from "../editor/xref-click";
 import { clipboardYank } from "../editor/yank";
+import { isSvgPath, pictureChange, svgPicture } from "../lib/images";
 import { isMarkdownPath } from "../lib/markdown";
 import { changeBlocks, changeForFile, deletionForFile } from "../lib/project-diff";
 import { sideRead } from "../lib/project-review";
@@ -40,6 +41,7 @@ import { useRepoStore } from "../state/repo";
 import { useTagsStore } from "../state/tags";
 import { useUIStore, type VimMode } from "../state/ui";
 import { useWindowStore, type FileBufferId, type WindowId } from "../state/windows";
+import ImageView from "./ImageView";
 import PathLabel from "./PathLabel";
 
 // Identity-stable: the CodeMirror wrapper reconfigures whenever this object changes.
@@ -122,6 +124,16 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
   const rendered = path != null && isMarkdownPath(path) && !rawMarkup;
   const source = buffer?.source;
   const content = buffer?.content ?? null;
+  // An image shows as its picture: a raster one as read, an SVG drawn from its text —
+  // unless asked for its source, or previewed at a line (a search's hit), which only the
+  // source has.
+  const svg = path != null && isSvgPath(path) && !rawMarkup && !peek?.position.center;
+  const svgImage = useMemo(() => (svg && content != null ? svgPicture(content) : null), [svg, content]);
+  const picture = buffer?.image ?? svgImage;
+  const imageChange = useMemo(
+    () => (picture && source && path ? pictureChange(diff, source, path) : null),
+    [diff, path, picture, source],
+  );
   // This file's changes in the comparison on screen, as the viewer marks them.
   const change = useMemo(
     () => (source ? changeForFile(diff, source, path) : null),
@@ -145,6 +157,15 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
   }, [focused, focusRequest, view]);
 
   useEffect(() => () => { if (!transient) registerFileView(win, bufferId, null); }, [bufferId, win, transient]);
+
+  // A picture replaces the editor (an SVG shown as one, an image read at last): the view
+  // it unmounts must not linger, neither here nor for the commands that read the window's.
+  const showingPicture = picture != null;
+  useEffect(() => {
+    if (!showingPicture) return;
+    setView(null);
+    if (!transient) registerFileView(win, bufferId, null);
+  }, [bufferId, showingPicture, transient, win]);
 
   useEffect(() => {
     if (!peek || !view || content == null) return;
@@ -279,6 +300,13 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
             <span className="stat-del">deleted −{deletion.removedLines}</span>
           </span>
         )}
+        {!change && !deletion && imageChange && (
+          <span className="project-viewer-change" title="changed in the comparison on screen">
+            <span className={imageChange.file.status === "deleted" ? "stat-del" : "stat-add"}>
+              {imageChange.file.status}
+            </span>
+          </span>
+        )}
         {buffer.sourceLabel && (
           <span
             className="project-viewer-rev"
@@ -302,6 +330,8 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
         <div className="project-viewer-empty" role="status">Preview unavailable: {peek.error}</div>
       ) : content == null ? (
         <div className="project-viewer-empty">reading {buffer.path}…</div>
+      ) : picture ? (
+        <ImageView win={win} buffer={buffer} picture={picture} change={imageChange} peek={transient} />
       ) : (
         <CodeMirror
           value={content}

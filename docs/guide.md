@@ -217,6 +217,7 @@ just the current buffer's keys; `C-h k` tells you what a key does.
 | `export` | Write the notes on the commits buffer's commits to one Markdown file |
 | `clear` | Clear this comparison's review, flag and ignore marks |
 | `markdown-markup` | (project) A Markdown file's raw text ↔ rendered in place |
+| `image-toggle-display` | (project) An SVG's picture ↔ its source (`C-c C-c`) |
 | `flag` | (project) Flag the current selection |
 | `diff`, `project` | Switch to that buffer |
 | `toggle-tree` | (project) Hide or show the file tree (`C-x t t`) |
@@ -469,6 +470,21 @@ a link: another file opens at the same revision, at the heading its `#…` names
 in the tree, and an outside address is copied. `M-x markdown-markup` switches the file to its
 raw text and back.
 
+**Images show as pictures.** A PNG, JPEG, GIF, WebP, AVIF, BMP or ICO file opens as
+the image itself, read from the revision the buffer reads. It is fitted to the window on a
+checkerboard, so transparency shows, and the caption gives its size in pixels and bytes.
+A small image, such as an icon, is enlarged by a whole multiple so its pixels stay square.
+When the comparison on screen changed the image, the picture before the change sits beside
+it at the same scale, so a change of size shows, labelled with the revision it came from
+(and its old path, for a rename). The diff
+buffer lists a changed image as a binary file, and `RET` there opens this view. An SVG
+draws as a picture too. `C-c C-c` (`M-x image-toggle-display`) switches it to its source
+and back, and the source is where its changes, flags and search are. Images are reviewed
+whole, as any binary file is: `r`, `!` and `u` take the file, and `]f` / `[f` walk the
+changed images with the other changed files. Files over 32 MiB aren't shown.
+To try it, run `./scripts/make-image-sample.sh` and open `sample-images/` as a repository:
+a branch changes its pictures in every way a change can, and its README lists what to check.
+
 `C-s` searches the file the way Swiper does: the minibuffer lists the lines that match as
 you type, numbered, and the file follows the selected one, with every match on screen lit.
 Deleted lines are included only while `changed` is on; search never reveals hidden deletions.
@@ -489,6 +505,7 @@ search brings back the last one, and `M-n` searches for the symbol at the cursor
 | `C-x 4 .` | Go to definition in the other window |
 | `M-g g` | Go to line |
 | `C-c C-o` | Follow the Markdown link at the cursor (`M-.` too) |
+| `C-c C-c` | An SVG: its picture ↔ its source |
 | `]c` / `[c` | Next / previous **change** in the file (a count works: `3]c`) |
 | `]f` / `[f` | Next / previous **changed file**, at its first change |
 | `Ctrl`/`Cmd` + click | Jump to definition of the symbol clicked |
