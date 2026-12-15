@@ -47,6 +47,7 @@
 | `r` | Mark this file reviewed |
 | `!` | Flag the selected lines, or the cursor's |
 | `u` | Unmark the selected lines, else the whole file (asks before deleting a note) |
+| `x` | [Resolve](../1-reviewing/resolving-flags.md) the flags on the selected lines, else the whole file's (asks first) |
 | `M-.` / `M-?` | [Definition / references](../3-navigation/cross-references.md) (Ctrl+click: definition) |
 | `C-c C-o` | Follow the [Markdown](markdown.md) link at the cursor |
 | `C-c C-c` | An SVG: the [picture](images.md) or its source |
@@ -77,7 +78,7 @@
    `gotoChangedFile` walks `changedFileOrder` (the changed tree's order), opening each at
    `firstChange`, images included, other binary files skipped. `] u` is
    [`gotoFileToReview`](file-tree.md).
-6. **Vim-native keys.** `] c`, `] f`, `] u`, `r`, `!`, `u` and `q` are mapped as Vim
+6. **Vim-native keys.** `] c`, `] f`, `] u`, `r`, `!`, `u`, `x` and `q` are mapped as Vim
    commands (`vim-nav.ts`), not CodeMirror keys, so a sequence Vim also uses (`]]`, `[(`)
    still reaches Vim whole, and Vim's count applies.
 7. **The ruler** (`overview-ruler.ts`) reads `markedBlocks` and `flaggedLines` and places

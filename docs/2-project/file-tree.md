@@ -53,6 +53,7 @@
 | `TAB` | Fold or unfold the folder |
 | `] u` / `[ u` | Next / previous file still to review |
 | `r` · `f` · `i` · `u` | Review · flag · ignore · unmark the file ([marks](../1-reviewing/marks.md)) |
+| `x` | [Resolve](../1-reviewing/resolving-flags.md) the file's flags (asks first) |
 | `n` / `N` | Next / previous [search](../3-navigation/search.md) match in the tree |
 | `C-x o` | To the viewer (or the next window) |
 | `C-x {` / `C-x }` | Narrower / wider |

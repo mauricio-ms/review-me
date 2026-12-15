@@ -70,6 +70,7 @@ fn dispatch(cmd: &str, a: &Value) -> Result<Value, String> {
         "load_tags" => call!(a, commands::load_tags, "repo", "scope"),
         "flags_for_commits" => call!(a, commands::flags_for_commits, "repo", "oids"),
         "resolve_flags" => call!(a, commands::resolve_flags, "repo", "scope", "flags"),
+        "unmark_commits" => call!(a, commands::unmark_commits, "repo", "scope", "oids"),
         "add_reviewed_tag" => call!(
             a, commands::add_reviewed_tag,
             "repo", "scope", "file", "startLine", "endLine", "kind", "side"

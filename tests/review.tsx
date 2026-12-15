@@ -5,7 +5,7 @@ import { EditorView } from "@codemirror/view";
 import DiffBuffer from "../src/components/DiffBuffer";
 import Minibuffer from "../src/components/Minibuffer";
 import NoteEditorHost from "../src/components/NoteEditorHost";
-import { flagFile, ignoreFile, projectFileNoteTarget, reviewFile } from "../src/lib/project-review";
+import { flagFile, ignoreFile, projectFileNoteTarget, resolveFile, reviewFile } from "../src/lib/project-review";
 import { addFlag, ignoreGeneratedFiles, reviewWholeFile, saveNote, unmarkWholeFile } from "../src/lib/review-actions";
 import { useMinibufferStore } from "../src/state/minibuffer";
 import { useNotesStore } from "../src/state/notes";
@@ -198,6 +198,26 @@ test("unmarking a whole file removes all marked sides after one confirmation", a
   const prompt = useMinibufferStore.getState().request; assert(prompt?.kind === "confirm"); prompt.onAnswer(true);
   equal(await request, "unmarked");
   equal(calls.filter(c => c.command === "unmark_range").map(c => [c.args.side, c.args.startLine, c.args.endLine]), [["new", 1, 3], ["old", 5, 6], ["file", 0, 0]]);
+});
+
+test("x on a file in project mode asks once, then resolves every flag on that file only", async () => {
+  mock("resolve_flags", () => tags());
+  const here = tag({}, { id: "here", note: "Fix a" }), side = tag({ side: "old", startLine: 5, endLine: 6 }, { id: "old" });
+  const other = tag({ file: "b.ts" }, { id: "other" });
+  useTagsStore.getState().setStore(tags({ flags: [here, side, other] }));
+  const request = resolveFile("a.ts");
+  const prompt = useMinibufferStore.getState().request; assert(prompt?.kind === "confirm");
+  equal(prompt.prompt, "Resolve 2 flags in a.ts?"); prompt.onAnswer(true); await request;
+  equal(calls.find(c => c.command === "resolve_flags")?.args.flags, [here, side].map(f => ({ id: f.id, scope: f.anchor.scope })));
+  useUIStore.getState().showFlash(""); await resolveFile("c.ts");
+  equal(useUIStore.getState().flash, "No flags here to resolve"); equal(useMinibufferStore.getState().request, null);
+});
+
+test("confirming an old resolve prompt after a comparison change resolves nothing", async () => {
+  useTagsStore.getState().setStore(tags({ flags: [tag({}, { note: "Old concern" })] }));
+  const request = resolveFile("a.ts"); const prompt = useMinibufferStore.getState().request; assert(prompt?.kind === "confirm");
+  repoFixture(commitSpec(), summary(commit())); prompt.onAnswer(true); await request;
+  assert(!calls.some(c => c.command === "resolve_flags"), "Old prompt resolved flags in the new comparison");
 });
 
 test("empty notes create nothing and clearing an existing note preserves its flag", async () => {

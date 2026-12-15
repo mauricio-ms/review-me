@@ -51,6 +51,7 @@
 | `v` / `V` | Select commits; motions extend the selection |
 | `r` | Mark this commit, or the selected ones, [reviewed as a whole](whole-commit-review.md) |
 | `x` | [Resolve the flags](resolving-flags.md) on this commit or the selected ones |
+| `u` | [Unmark](marks.md): every mark off this commit or the selected ones (asks first) |
 | `C-s` | Find a commit by subject (see [search](../3-navigation/search.md)) |
 | `n` / `N` | Repeat the log's own commit search |
 | `ESC` / `C-g` | Cancel the selection |

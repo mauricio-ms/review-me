@@ -336,6 +336,20 @@ pub fn resolve_flags(repo: String, scope: ReviewScope, flags: Vec<FlagRef>) -> A
     tags::load(&root, &scope)
 }
 
+/// Take every mark off each of `oids` (reviewed, flagged, ignored — notes included), in
+/// one write, and return `scope`'s tags: the comparison on screen, which may be one of
+/// them. The commits' exported notes are regenerated together.
+#[tauri::command]
+pub fn unmark_commits(repo: String, scope: ReviewScope, oids: Vec<String>) -> AppResult<TagStore> {
+    let root = repo_root(repo)?;
+    tags::clear_commits(&root, &oids)?;
+    let refs: Vec<&str> = oids.iter().map(String::as_str).collect();
+    if let Err(error) = notes::sync_commits(&root, &refs) {
+        eprintln!("failed to export notes after unmarking commits: {error}");
+    }
+    tags::load(&root, &scope)
+}
+
 #[tauri::command]
 pub fn add_reviewed_tag(
     repo: String,

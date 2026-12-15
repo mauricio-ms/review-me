@@ -19,8 +19,8 @@
   image-mode) switches it to its source text, where every line-anchored command works, and
   back. A [grep](../3-navigation/repository-search.md) or [xref](../3-navigation/cross-references.md)
   preview at a line shows the source.
-- **The review keys take the whole file.** `r`, `!` and `u` review, flag and unmark the
-  image; keys about lines (`] c`, `M-g g`…) say `An image has no lines for that`.
+- **The review keys take the whole file.** `r`, `!`, `u` and `x` review, flag, unmark and
+  resolve the flags of the image; keys about lines (`] c`, `M-g g`…) say `An image has no lines for that`.
 - **`] f` / `[ f`** walk changed images along with text files; other binary files are
   skipped.
 - **Failures say why**: an image over 32 MiB, missing, or undecodable shows the reason as

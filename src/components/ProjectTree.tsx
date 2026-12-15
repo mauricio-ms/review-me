@@ -22,6 +22,7 @@ import {
   flagFile,
   gotoFileToReview,
   ignoreFile,
+  resolveFile,
   reviewFile,
   setTreeFileSource,
   unmarkFile,
@@ -316,7 +317,7 @@ export default function ProjectTree({ hidden }: { hidden: boolean }) {
   });
   useEffect(() => () => setTreeFileSource(null), []);
 
-  // `r` `f` `i` `u` mark the file at the cursor — in either view, so by its path.
+  // `r` `f` `i` `u` `x` act on the file at the cursor — in either view, so by its path.
   const markFile = (mark: (path: string) => Promise<void>) => () => {
     const node = nodes[cursor];
     if (!node || node.entry.isDir) {
@@ -359,6 +360,7 @@ export default function ProjectTree({ hidden }: { hidden: boolean }) {
     review: markFile(reviewFile),
     flag: markFile(flagFile),
     ignore: markFile(ignoreFile),
+    resolve: markFile(resolveFile),
     unmark: markFile(unmarkFile),
     quit: () => showDiff(),
   };

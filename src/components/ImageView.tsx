@@ -21,7 +21,7 @@ import {
 import { dispatchKey, type KeyHandler } from "../lib/key-dispatch";
 import { KEYMAP, type ViewerAction } from "../lib/keymap";
 import { gotoChangedFile } from "../lib/project-diff";
-import { flagFile, gotoFileToReview, reviewHere, unmarkHere } from "../lib/project-review";
+import { flagFile, gotoFileToReview, resolveHere, reviewHere, unmarkHere } from "../lib/project-review";
 import { openSearchCommand } from "../lib/search";
 import type { FileBuffer } from "../state/files";
 import { useRepoStore } from "../state/repo";
@@ -212,6 +212,7 @@ export default function ImageView({
     "prev-to-review": () => gotoFileToReview(-1),
     review: () => void reviewHere(),
     flag: () => void flagFile(buffer.path),
+    resolve: () => void resolveHere(false),
     unmark: () => void unmarkHere(false),
     definition: noText,
     references: noText,

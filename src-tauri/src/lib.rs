@@ -65,6 +65,7 @@ pub fn run() {
             commands::load_tags,
             commands::flags_for_commits,
             commands::resolve_flags,
+            commands::unmark_commits,
             commands::add_reviewed_tag,
             commands::add_flag_tag,
             commands::add_ignored_tag,

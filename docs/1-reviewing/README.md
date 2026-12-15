@@ -62,7 +62,7 @@ comparison.
 | [commits-buffer.md](commits-buffer.md) | the log, its range, row progress, range progress, `M-x show` |
 | [whole-commit-review.md](whole-commit-review.md) | `r` on commits, after a `y` / `n` |
 | [notes.md](notes.md) | the note editor, the Markdown export, `M-x export` |
-| [resolving-flags.md](resolving-flags.md) | `x` in the diff and the log; the resolved archive |
+| [resolving-flags.md](resolving-flags.md) | `x` in the diff, the log and the project buffer; the resolved archive |
 | [committing-reviewed-changes.md](committing-reviewed-changes.md) | `C-x v v`: stage and commit only what was reviewed |
 
 ## Tests

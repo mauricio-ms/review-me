@@ -363,6 +363,51 @@ fn resolving_a_batch_updates_every_commit_and_returns_only_the_requested_scope()
 }
 
 #[test]
+fn unmarking_commits_clears_only_their_marks_and_documents_and_keeps_the_archive() {
+    let (fixture, base, tip) = fixture();
+    let archived = note(&fixture, &base, "Resolved concern");
+    resolve_flags(
+        fixture.arg(),
+        ReviewScope::Worktree,
+        vec![FlagRef { scope: scope(&base), id: archived }],
+    )
+    .unwrap();
+    note(&fixture, &base, "Base concern");
+    note(&fixture, &tip, "Tip concern");
+    add_reviewed_tag(
+        fixture.arg(),
+        scope(&base),
+        "a.txt".into(),
+        1,
+        1,
+        AnchorKind::Range,
+        AnchorSide::New,
+    )
+    .unwrap();
+    add_reviewed_tag(
+        fixture.arg(),
+        ReviewScope::Worktree,
+        "a.txt".into(),
+        1,
+        1,
+        AnchorKind::Range,
+        AnchorSide::New,
+    )
+    .unwrap();
+    let store = unmark_commits(fixture.arg(), ReviewScope::Worktree, vec![base.clone()]).unwrap();
+    assert_eq!(store.reviewed.len(), 1, "the worktree's marks stay");
+    let cleared = load_tags(fixture.arg(), scope(&base)).unwrap();
+    assert!(cleared.reviewed.is_empty() && cleared.flags.is_empty());
+    assert_eq!(cleared.resolved_flags.len(), 1, "the archive stays");
+    assert!(!document(&fixture, &base).exists());
+    assert!(document(&fixture, &tip).exists(), "other commits keep their notes");
+    // The batch can also return the commit on screen.
+    let store = unmark_commits(fixture.arg(), scope(&tip), vec![tip.clone(), base]).unwrap();
+    assert!(store.flags.is_empty());
+    assert!(!document(&fixture, &tip).exists());
+}
+
+#[test]
 fn an_invalid_batch_cannot_partially_change_tags_or_note_documents() {
     let (fixture, _, oid) = fixture();
     let id = note(&fixture, &oid, "Keep this concern");

@@ -8,7 +8,13 @@ import { recordJump } from "../lib/jumps";
 import { KEYMAP, type ViewerAction } from "../lib/keymap";
 import { followLinkAtCursor } from "../lib/markdown";
 import { gotoChange, gotoChangedFile } from "../lib/project-diff";
-import { flagHere, gotoFileToReview, reviewHere, unmarkHere } from "../lib/project-review";
+import {
+  flagHere,
+  gotoFileToReview,
+  resolveHere,
+  reviewHere,
+  unmarkHere,
+} from "../lib/project-review";
 import { setProjectCursor } from "../lib/project-view";
 import { openSearchCommand } from "../lib/search";
 import { findUsages, gotoDefinition } from "../lib/xref";
@@ -66,6 +72,7 @@ export const VIEWER_HANDLERS: Record<ViewerAction, ViewerHandler> = {
   "prev-to-review": (count) => gotoFileToReview(-1, count),
   review: () => void reviewHere(),
   flag: () => void flagHere(),
+  resolve: (_count, visual) => void resolveHere(visual),
   unmark: (_count, visual) => void unmarkHere(visual),
   quit: quitFile,
 };

@@ -5,7 +5,7 @@ import { useUIStore } from "../state/ui";
 import { useWindowStore } from "../state/windows";
 import type { ChangedFile, Comparison, Hunk } from "../types/diff";
 import { sameSource, type ProjectSource } from "../types/repo";
-import type { AnchorSide } from "../types/tags";
+import type { AnchorSide, FlagTag } from "../types/tags";
 import { currentFile } from "./buffers";
 import { changedFileOrder } from "./changed-tree";
 import { fileTarget, firstToReview, hunkTarget } from "./coverage";
@@ -19,7 +19,12 @@ import {
   sideChoice,
 } from "./project";
 import { blockStart, changeBlocks } from "./project-diff";
-import { endVisualSelection, projectSelectionRange } from "./project-view";
+import {
+  endVisualSelection,
+  projectSelectionRange,
+  visualSelectionActive,
+} from "./project-view";
+import { confirmAndResolve } from "./resolve-flags";
 import {
   addFlag,
   ignoreWholeFile,
@@ -251,6 +256,55 @@ export async function reviewHere(): Promise<void> {
 export async function flagHere(): Promise<void> {
   const at = viewerLines();
   if (at) await addFlag(at.path, at.lo, at.hi, "range", at.side);
+}
+
+/** Ask, then resolve `flags` in the comparison on screen, as `x` does in the diff buffer. */
+async function resolveThese(flags: FlagTag[], where: string): Promise<void> {
+  const before = useRepoStore.getState();
+  const repo = before.repoPath;
+  if (!repo) return;
+  await confirmAndResolve(repo, flags, where, () => {
+    const now = useRepoStore.getState();
+    return now.repoPath === repo && now.comparisonEpoch === before.comparisonEpoch;
+  });
+}
+
+/**
+ * `x` in the tree, or in a file with nothing selected: every flag on the file, on either
+ * side — as `x` on a diff file row does.
+ */
+export async function resolveFile(path: string): Promise<void> {
+  const flags = useTagsStore.getState().flags.filter((f) => f.anchor.file === path);
+  await resolveThese(flags, `in ${path}`);
+}
+
+/** `x` in a file: the flags touching the selected lines, else the whole file's. */
+export async function resolveHere(selection: boolean): Promise<void> {
+  if (selection) {
+    const at = viewerLines();
+    if (!at) return;
+    const flags = useTagsStore.getState().flags.filter((f) => {
+      const a = f.anchor;
+      return !a.stale && a.file === at.path && (a.side ?? "new") === at.side &&
+        a.startLine <= at.hi && a.endLine >= at.lo;
+    });
+    await resolveThese(flags, `in the selected lines of ${at.path}`);
+    return;
+  }
+  const file = currentFile();
+  if (file) await resolveFile(file.path);
+  else flash("No file here");
+}
+
+/** `M-x resolve` in the project buffer: the tree's file at the cursor, else the viewer's. */
+export function resolveInProject(): void {
+  if (useWindowStore.getState().treeFocused) {
+    const path = treeFileSource?.() ?? null;
+    if (path) void resolveFile(path);
+    else flash("Not on a file");
+    return;
+  }
+  void resolveHere(visualSelectionActive());
 }
 
 /** `u` in a file: the selected lines' marks, else the whole file's. */

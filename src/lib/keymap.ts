@@ -211,6 +211,7 @@ const LOG_KEYS = [
     doc: "mark this commit, or the selected commits, reviewed as a whole (asks first)",
   },
   { keys: ["x"], action: "resolve", command: "resolve", doc: "resolve flags on this commit or the selected commits (asks first)" },
+  { keys: ["u"], action: "unmark", doc: "unmark this commit or the selected commits: every mark off them (asks first; says how many notes go)" },
   { keys: ["RET"], action: "open", doc: "review this commit" },
   { keys: ["o"], action: "open-other", doc: "review this commit in the other window" },
   { keys: ["b"], action: "range", doc: "review the whole listed range as one diff" },
@@ -250,6 +251,7 @@ const TREE_KEYS = [
   { keys: ["r"], action: "review", doc: "mark the file reviewed" },
   { keys: ["f"], action: "flag", doc: "flag the file" },
   { keys: ["i"], action: "ignore", doc: "ignore the file" },
+  { keys: ["x"], action: "resolve", command: "resolve", doc: "resolve the file's flags (asks first); keeps notes" },
   { keys: ["u"], action: "unmark", doc: "unmark the file (asks before deleting a note)" },
   { keys: ["q"], action: "quit", doc: "back to the diff" },
 ] as const satisfies readonly KeyBinding[];
@@ -292,6 +294,14 @@ const VIEWER_KEYS = [
     vim: true,
     visual: true,
     doc: "flag the selected lines, or the cursor's",
+  },
+  {
+    keys: ["x"],
+    action: "resolve",
+    command: "resolve",
+    vim: true,
+    visual: true,
+    doc: "resolve the flags on the selected lines, else the whole file's (asks first); keeps notes",
   },
   {
     keys: ["u"],

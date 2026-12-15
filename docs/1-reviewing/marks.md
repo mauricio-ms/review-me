@@ -31,11 +31,16 @@
 - **`u` asks first whenever it would delete a note**, in every buffer:
   `Unmark and delete the note on src/Foo.java? (y or n)`. `n`, `ESC` or `C-g` keeps
   everything.
+- **`u` in the commits buffer takes every mark off a commit** (or the selected ones):
+  `Unmark every mark on commit abc1234 and delete the 2 notes? (y or n)`. It always asks.
+  One write (`unmark_commits` → `tags::clear_commits`) clears the reviewed, flag and
+  ignore marks of those commit scopes, regenerates their exported notes and leaves the
+  [resolved archive](resolving-flags.md) alone.
 - **In the project buffer, files are reviewed whole.** In the
-  [tree](../2-project/file-tree.md), `r`, `f`, `i` and `u` act on the file under the
-  cursor. In the [viewer](../2-project/file-viewer.md), `r` reviews the file, `!` (or
-  `M-x flag`) flags the cursor's line or the visual selection, and `u` unmarks the
-  selection, else the whole file. Lines are marked only on the side the buffer reads, and
+  [tree](../2-project/file-tree.md), `r`, `f`, `i`, `u` and `x` ([resolve](resolving-flags.md))
+  act on the file under the cursor. In the [viewer](../2-project/file-viewer.md), `r` reviews the file, `!` (or
+  `M-x flag`) flags the cursor's line or the visual selection, `u` unmarks the
+  selection, else the whole file, and `x` resolves the flags there the same way. Lines are marked only on the side the buffer reads, and
   only when it reads the comparison on screen: a file opened at another revision says
   `Marks go on the revision under review, not …`.
 - **`M-x clear`** wipes this comparison's reviewed, flag and ignore marks after a
@@ -84,6 +89,7 @@
 | Asking before deleting a note | [`src/lib/review-actions.ts:120`](../../src/lib/review-actions.ts#L120) | `mayDeleteNotes`, `yOrN` |
 | Diff buffer keys | [`src/components/DiffBuffer.tsx:1019`](../../src/components/DiffBuffer.tsx#L1019) | `doReview`, `doUnmark`, `doFlag`, `doIgnore`, `cursorScope` |
 | Project buffer keys | [`src/lib/project-review.ts:66`](../../src/lib/project-review.ts#L66) | `reviewFile`, `flagFile`, `ignoreFile`, `unmarkFile`, `flagHere`, `unmarkHere`, `sideRead` |
+| `u` in the log | [`src/lib/whole-commit.ts`](../../src/lib/whole-commit.ts) | `unmarkWholeCommits` → `unmark_commits` → `tags::clear_commits` |
 | `M-x clear` | [`src/components/ConfirmClearHost.tsx:16`](../../src/components/ConfirmClearHost.tsx#L16) | `ConfirmClearHost`, `clearActiveComparisonTags` |
 | Writing marks | [`src-tauri/src/tags.rs:327`](../../src-tauri/src/tags.rs#L327) | `add_reviewed`, `add_flag`, `add_ignored`, `unmark_range`, `clear_scope` |
 | Progress in Rust | [`src-tauri/src/coverage.rs`](../../src-tauri/src/coverage.rs) | `summarize`, `covers`, `overlaps` |
@@ -162,6 +168,11 @@ store.ignored.retain(|t| !overlaps(&t.anchor));
   rename-only rows; unmark confirmation and cancellation; whole-file review splits sides;
   failed writes keep state; re-flagging keeps the note; late writes from a previous
   comparison can't replace the current marks.
+- `tests/whole-commit.tsx` (`npm run test:whole-commit`): `u in the log asks first, naming
+  the notes it takes; n changes nothing, y unmarks the selection`, `u in the log asks
+  plainly when no note goes, and reports a failed write`.
+- `src-tauri/src/commands_tests.rs`:
+  `unmarking_commits_clears_only_their_marks_and_documents_and_keeps_the_archive`.
 - `src-tauri/src/tags.rs`: `remove_deletes_tag`, `clear_all_removes_everything`,
   `unmark_range_removes_all_overlapping_tag_kinds`, `add_ignored_then_remove`.
 - `src-tauri/src/coverage.rs`: `hunk_targets_pick_the_reviewed_side`,

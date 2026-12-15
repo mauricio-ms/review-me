@@ -39,6 +39,13 @@ export function projectSelectionRange(): { lo: number; hi: number } | null {
   };
 }
 
+/** Whether the selected window's file is in vim's visual mode (a selection to act on). */
+export function visualSelectionActive(): boolean {
+  const view = activeView();
+  const cm = view ? (getCM(view) as CodeMirrorV | null) : null;
+  return !!cm?.state.vim?.visualMode;
+}
+
 /**
  * End vim's visual mode in the selected window's file once a command has taken the
  * selection (`M-x flag`, `M-x note`), as the viewer's `!` and `u` do.

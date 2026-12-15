@@ -22,7 +22,7 @@ import { isSvgPath, toggleImageDisplay } from "../lib/images";
 import { isMarkdownPath } from "../lib/markdown";
 import { applyComparison, refreshDiff } from "../lib/open-repo";
 import { resizeTree, revealFile, toggleChangedOnly, toggleTree } from "../lib/project";
-import { flagHere, gotoFileToReview } from "../lib/project-review";
+import { flagHere, gotoFileToReview, resolveInProject } from "../lib/project-review";
 import { ignoreGeneratedFiles } from "../lib/review-actions";
 import { resolveAtCursor } from "../lib/resolve-flags";
 import { reviewCommitHere } from "../lib/whole-commit";
@@ -531,10 +531,12 @@ export function useCommands(close: CommandClose): {
       name: "resolve",
       aliases: ["resolve-flags"],
       label: "resolve flags at the cursor or in the visual selection (asks first)",
-      enabled: !!repo && (activeBuffer === "diff" || activeBuffer === "log"),
+      enabled:
+        !!repo && (activeBuffer === "diff" || activeBuffer === "log" || activeBuffer === "project"),
       run: () => {
         close({ restoreFocus: false });
-        resolveAtCursor();
+        if (activeBuffer === "project") resolveInProject();
+        else resolveAtCursor();
       },
     },
     {

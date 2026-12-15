@@ -57,7 +57,7 @@ can be made.
 | [The commits buffer](1-reviewing/commits-buffer.md) | the log, its range, row and range progress, `M-x show` |
 | [Whole-commit review](1-reviewing/whole-commit-review.md) | `r` on commits, after a `y` / `n` |
 | [Notes](1-reviewing/notes.md) | the note editor, the Markdown export, `M-x export` |
-| [Resolving flags](1-reviewing/resolving-flags.md) | `x` in the diff and the log; the resolved archive |
+| [Resolving flags](1-reviewing/resolving-flags.md) | `x` in the diff, the log and the project buffer; the resolved archive |
 | [Committing reviewed changes](1-reviewing/committing-reviewed-changes.md) | `C-x v v`: stage and commit only what was reviewed |
 
 **[2. The project buffer](2-project/README.md)**: files as revision-aware buffers, project

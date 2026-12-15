@@ -540,6 +540,21 @@ pub fn clear_scope(root: &Path, scope: &ReviewScope) -> AppResult<TagStore> {
     load(root, scope)
 }
 
+/// Drop every reviewed, flag and ignore tag of each commit in `oids`, in one write —
+/// the log's `u`. Only those commit scopes: the resolved-flag archive and every other
+/// comparison's marks survive. Takes only full oids, as a commit scope does.
+pub fn clear_commits(root: &Path, oids: &[String]) -> AppResult<()> {
+    let oids: HashSet<&str> = oids.iter().map(String::as_str).collect();
+    let of_these = |scope: &ReviewScope| {
+        matches!(scope, ReviewScope::Commit { oid } if oids.contains(oid.as_str()))
+    };
+    let mut store = read(root)?;
+    store.reviewed.retain(|t| !of_these(&t.anchor.scope));
+    store.flags.retain(|t| !of_these(&t.anchor.scope));
+    store.ignored.retain(|t| !of_these(&t.anchor.scope));
+    write(root, &store)
+}
+
 /// Remove every same-scope, same-side tag in `file` whose range overlaps
 /// `[start, end]`. This is the `u` unmark action: it clears reviewed, flag, and ignore
 /// markers for the target. A `File` side clears every file anchor on the path, and a

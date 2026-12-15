@@ -293,6 +293,11 @@ export function removeTag(
   return invoke<TagStore>("remove_tag", { repo, scope, id });
 }
 
+/** Takes every mark off each commit in one write; returns `scope`'s tags, the screen's. */
+export function unmarkCommits(repo: string, scope: ReviewScope, oids: string[]): Promise<TagStore> {
+  return invoke<TagStore>("unmark_commits", { repo, scope, oids });
+}
+
 /** Clears the active comparison's marks only; other comparisons keep theirs. */
 export function clearTags(
   repo: string,

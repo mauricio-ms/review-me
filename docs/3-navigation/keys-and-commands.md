@@ -90,7 +90,7 @@ Rare or destructive commands have no key.
 | `note`, `note-file`, `note-commit` | A [note](../1-reviewing/notes.md) on the lines, the file, the commit |
 | `export` | Write the branch's notes to one Markdown file |
 | `review-commit` | [Mark whole commits reviewed](../1-reviewing/whole-commit-review.md) (`r` in the log) |
-| `resolve` | [Resolve flags](../1-reviewing/resolving-flags.md) (`x` in the diff and log) |
+| `resolve` | [Resolve flags](../1-reviewing/resolving-flags.md) (`x` in the diff, the log and the project buffer) |
 | `clear` | Clear this comparison's review, flag and ignore marks |
 | `ignore-generated` | Ignore the [generated files](../1-reviewing/generated-files.md) still to review |
 | `markdown-markup` | A Markdown file's raw text ↔ rendered |

@@ -504,7 +504,9 @@ tags), then refreshes the log's rows and progress. Every unit gets a reviewed ta
 on each file row would, so a flag resolved later leaves its unit reviewed.
 
 `x` / `M-x resolve` works in the diff and log through `lib/resolve-flags.ts`'s
-registered buffer handlers. Every resolution uses the existing minibuffer `confirm`:
+registered buffer handlers, and in the project buffer through `project-review.ts`'s
+`resolveFile` (tree, image, a file with nothing selected: the file's flags) and
+`resolveHere` (a viewer selection: the flags touching those lines; `u`'s twin). Every resolution uses the existing minibuffer `confirm`:
 `y` applies it; `n` / `ESC` / `C-g` cancels with the visual selection intact; `RET`
 does not confirm. Diff note rows target their exact flag, file rows every flag on
 the path, hunks/lines/selections overlapping same-side ranges. Success clears visual
@@ -515,7 +517,10 @@ The log's `v` / `V` selects whole commit rows; all motions extend the range, and
 history keep the same endpoints. A different repo/ref/base or a missing endpoint
 clears selection. `x` targets the cursor's commit or the selected commits; it reads
 their exact flags via `flags_for_commits` before asking, with counts in the prompt.
-Success clears selection and refreshes the affected log badges and active tags.
+Success clears selection and refreshes the affected log badges and active tags. `u` in the
+log takes **every mark** off the cursor's commit or the selected ones
+(`whole-commit.ts`'s `unmarkWholeCommits` → `unmark_commits` → `tags::clear_commits`, one
+write, resolved archive untouched): it always asks, naming the notes that go.
 
 `tags::resolve_flags` validates a batch of `{scope, id}` identities before a single
 write, moving active flags into `resolvedFlags` (flattened original flag plus

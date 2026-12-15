@@ -6,7 +6,8 @@ import { shortOid } from "../types/diff";
 import { scopeForSpec } from "../types/tags";
 import { refreshCommitReviews } from "./log";
 import { yOrN } from "./review-actions";
-import { markCommitsReviewed, wholeCommitPlan } from "./tauri";
+import { hasNote } from "./notes";
+import { flagsForCommits, markCommitsReviewed, unmarkCommits, wholeCommitPlan } from "./tauri";
 
 /** A commit as the question names it. */
 export type WholeCommitTarget = { oid: string; shortOid: string };
@@ -112,6 +113,59 @@ export async function reviewWholeCommits(
     return true;
   } catch (error) {
     if (isCurrent()) tell(`Could not mark ${what} reviewed: ${errorMessage(error)}`);
+    return false;
+  } finally {
+    busy = false;
+  }
+}
+
+/**
+ * `u` in the log: every mark off whole commits — reviewed, flagged and ignored, notes
+ * included, as `u` on a file does for one file. Always asks first, and says how many
+ * notes go with them, since a note is writing nothing can bring back; the flags
+ * `x` resolved stay in their archive. Marks go in one write. `isCurrent` is whether
+ * what asked is still on screen. Says whether it unmarked.
+ */
+export async function unmarkWholeCommits(
+  commits: WholeCommitTarget[],
+  isCurrent: () => boolean,
+): Promise<boolean> {
+  const repo = useRepoStore.getState().repoPath;
+  if (!repo || commits.length === 0 || busy) return false;
+  const oids = commits.map((c) => c.oid);
+  const what =
+    commits.length === 1 ? `commit ${commits[0].shortOid}` : `${commits.length} commits`;
+
+  busy = true;
+  let notes = 0;
+  try {
+    notes = (await flagsForCommits(repo, oids)).filter(hasNote).length;
+  } catch (error) {
+    if (isCurrent()) tell(`Could not read ${what}: ${errorMessage(error)}`);
+    return false;
+  } finally {
+    busy = false;
+  }
+  if (!isCurrent()) return false;
+
+  const taking = notes === 0 ? "" : ` and delete ${notes === 1 ? "the note" : `${notes} notes`}`;
+  if (!(await yOrN(`Unmark every mark on ${what}${taking}?`))) return false;
+  if (!isCurrent() || busy) return false;
+
+  busy = true;
+  const before = useRepoStore.getState();
+  try {
+    const store = await unmarkCommits(repo, scopeForSpec(before.comparison), oids);
+    const now = useRepoStore.getState();
+    if (now.repoPath !== repo) return false;
+    if (now.comparisonEpoch === before.comparisonEpoch) useTagsStore.getState().setStore(store);
+    await refreshCommitReviews(oids);
+    if (useRepoStore.getState().repoPath === repo) {
+      useUIStore.getState().showFlash(`Unmarked ${what}`);
+    }
+    return true;
+  } catch (error) {
+    if (isCurrent()) tell(`Could not unmark ${what}: ${errorMessage(error)}`);
     return false;
   } finally {
     busy = false;

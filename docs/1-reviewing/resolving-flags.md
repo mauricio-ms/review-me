@@ -2,7 +2,8 @@
 
 > Once an agent has fixed what you flagged and you have checked the fix, `x` resolves the
 > flag: it leaves the review and the exports, but its note and anchor are archived, not
-> deleted. It works on one note, a file, lines, a commit, or a selection of commits.
+> deleted. It works on one note, a file, lines, a commit, or a selection of commits, in
+> the diff, the log and the project buffer.
 
 ## What happens
 
@@ -19,6 +20,11 @@
 - **In the commits buffer**, `x` resolves every flag on the commit under the cursor, or on
   every commit of a `v` selection. Selected rows are highlighted and the header counts
   their commits and flags.
+- **In the project buffer**, `x` (or `M-x resolve`) resolves in the comparison on screen:
+  in the tree, every flag on the file at the cursor (a folder says `Not on a file`); in a
+  file, the flags touching the visual selection, else every flag on the file, on either
+  side; in an image, the image's. These mirror what `u` takes there.
+  `Resolve 2 flags in src/Order.java?`, or `… in the selected lines of src/Order.java?`.
 - **It always asks first**, in the minibuffer:
   `Resolve 12 flags across 4 selected commits? (y or n)`, or
   `Resolve 1 flag in src/Order.java?`. `y` resolves the whole batch; `n`, `ESC` or `C-g`
@@ -58,6 +64,7 @@
 | --- | --- | --- |
 | Confirm and resolve | [`src/lib/resolve-flags.ts:27`](../../src/lib/resolve-flags.ts#L27) | `confirmAndResolve` |
 | `x` and `M-x resolve` | [`src/lib/resolve-flags.ts:14`](../../src/lib/resolve-flags.ts#L14) | `setResolveHandler`, `resolveAtCursor` |
+| In the project buffer | [`src/lib/project-review.ts`](../../src/lib/project-review.ts) | `resolveFile`, `resolveHere`, `resolveInProject` |
 | In the diff | [`src/components/DiffBuffer.tsx:1058`](../../src/components/DiffBuffer.tsx#L1058) | `doResolve`, `rowForFlag` |
 | In the log | [`src/components/LogBuffer.tsx:328`](../../src/components/LogBuffer.tsx#L328) | `doResolve` |
 | The archive | [`src-tauri/src/tags.rs:480`](../../src-tauri/src/tags.rs#L480) | `resolve_flags`, `ResolvedFlag`, `FlagRef`, `flags_for_commits` |
@@ -114,7 +121,10 @@ if (await confirmAndResolve(repoPath, flags, where, isCurrent)) {
   `load` scope-filters the archive but never re-anchors it.
 - **Unmark is not resolve.** `u` takes marks away as if they were never made; `x` closes a
   concern. Unmarking, re-flagging and `M-x clear` act on active marks only and leave the
-  archive alone.
+  archive alone. Both keys work in every buffer that has marks: the diff, the log, the
+  tree, the file viewer and the image view.
+- **The project buffer's `x` mirrors its `u`.** A file, not a line, is the unit there, so
+  with nothing selected `x` takes the whole file's flags; the question counts them first.
 - **Confirm with `y`, never `RET`.** A batch can close dozens of concerns; Emacs's
   `y-or-n-p` makes it a deliberate answer.
 - **Identities, not ranges.** The batch names exact flags, so a flag added after the
@@ -127,6 +137,9 @@ if (await confirmAndResolve(repoPath, flags, where, isCurrent)) {
 - `src-tauri/src/commands_tests.rs`: `flag_edit_resolve_and_export_use_the_actual_command_composition`,
   `resolving_a_batch_updates_every_commit_and_returns_only_the_requested_scope`.
 - `src-tauri/src/notes.rs`: `resolving_notes_across_commits_updates_documents_exports_and_counts`.
+- `tests/review.tsx` (`npm run test:review`): `x on a file in project mode asks once, then
+  resolves every flag on that file only`, `confirming an old resolve prompt after a
+  comparison change resolves nothing`.
 - `tests/resolve-flags.tsx` (`npm run test:resolve`): the log's selection extends,
   shrinks, reverses and cancels; cancel keeps the selection and `y` resolves exact
   commits; a write failure keeps the selection; selection follows oids through paging and

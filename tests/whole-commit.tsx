@@ -70,6 +70,7 @@ const asked = (question: string) => waitFor(() => prompt() === question, `Expect
 const flashed = (message: string) =>
   waitFor(() => useUIStore.getState().flash === message, `Expected "${message}", got "${useUIStore.getState().flash}"`);
 const marks = () => calls.filter((c) => c.command === "mark_commits_reviewed").map((c) => c.args);
+const unmarks = () => calls.filter((c) => c.command === "unmark_commits").map((c) => c.args);
 const selection = () => document.querySelectorAll(".log-row.is-visual-sel").length;
 const logHasKeyboard = () => document.activeElement?.classList.contains("log-buffer");
 
@@ -203,6 +204,38 @@ test("M-x review-commit takes the log's cursor there, and the commit under revie
   reviewCommitHere();
   await asked("Mark all 5 changes in commit bbbbbbb reviewed?");
   equal(calls.filter((c) => c.command === "whole_commit_plan").map((c) => c.args.oids), [[B], [OID]]);
+});
+
+test("u in the log asks first, naming the notes it takes; n changes nothing, y unmarks the selection", async () => {
+  mock("flags_for_commits", () => [tag({}, { id: "f1", note: "Fix this" }), tag({}, { id: "f2", note: null })]);
+  mock("unmark_commits", ({ oids }) => {
+    for (const oid of oids as string[]) plans[oid] = { ...plans[oid], unreviewed: plans[oid].total };
+    return tags();
+  });
+  await mount("log");
+  await key("u");
+  await asked("Unmark every mark on commit ccccccc and delete the note?");
+  equal(calls.find((c) => c.command === "flags_for_commits")?.args, { repo: "/fixture", oids: [A] });
+  await key("n");
+  equal(prompt(), null); equal(unmarks(), []);
+  await waitFor(logHasKeyboard, "the log did not get the keyboard back");
+
+  await key("v"); await key("j");
+  await key("u"); await asked("Unmark every mark on 2 commits and delete the note?");
+  await key("y");
+  await flashed("Unmarked 2 commits");
+  equal(unmarks(), [{ repo: "/fixture", scope: { kind: "worktree" }, oids: [A, B] }]);
+  await waitFor(() => selection() === 0, "the selection outlived the unmarking");
+  assert(calls.some((c) => c.command === "commit_reviews"), "the log's rows were not refreshed");
+});
+
+test("u in the log asks plainly when no note goes, and reports a failed write", async () => {
+  mock("flags_for_commits", () => []);
+  mock("unmark_commits", () => { throw new Error("disk full"); });
+  await mount("log");
+  await key("u"); await asked("Unmark every mark on commit ccccccc?");
+  await key("y");
+  await flashed("Could not unmark commit ccccccc: disk full");
 });
 
 void run();
