@@ -163,6 +163,12 @@ Resolver validation against larger local projects is opt-in. From the project ro
 (cd src-tauri && cargo test --lib xref::js::validate::validate -- --ignored --nocapture)
 ```
 
+The sample generators (`scripts/make-*-sample*.sh`) write their repositories into the
+project root, where they are gitignored. Set `REVIEW_ME_SAMPLES` to keep them somewhere
+else (an absolute path, or one relative to the project root), and the validations read
+them from there too. Outside the checkout, review-me's own project discovery can list them:
+it stops at the first `.git` under a search path, so it never looks inside review-me's.
+
 Explicit validation requires its fixtures: missing repositories or empty samples
 fail rather than passing without exercising the resolver. The two environment-driven
 xref audit helpers remain ignored.

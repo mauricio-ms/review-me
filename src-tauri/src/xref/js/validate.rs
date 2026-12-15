@@ -9,6 +9,8 @@
 //! the revision doesn't have (generated, a submodule) — and no more of its names may
 //! come out undecided than did. Ignored by default: it parses tens of thousands of
 //! files. Once requested, every sample is required and empty samples fail validation.
+//! `sample-frontend/` is read from `$REVIEW_ME_SAMPLES` when that is set (where the
+//! script fetches it too), else from the project root.
 
 use std::path::Path;
 
@@ -69,7 +71,7 @@ pub(super) fn tally_names(index: &JsIndex) -> [u32; 4] {
 #[test]
 #[ignore = "requires ./scripts/make-frontend-samples.sh"]
 fn validate() {
-    let samples = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("sample-frontend");
+    let samples = crate::test_support::samples_dir().join("sample-frontend");
     validate_samples(&samples).unwrap();
 }
 

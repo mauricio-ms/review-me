@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # An independent repository for exercising JSDoc navigation in review-me.
+#
+#   ./scripts/make-jsdoc-sample.sh [dir]
+#
+# The default dir is sample-jsdoc/ in $REVIEW_ME_SAMPLES when that is set, else in the
+# project (gitignored); a relative dir is taken from the project root.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-dest="${1:-sample-jsdoc}"
+dest="${1:-${REVIEW_ME_SAMPLES:-.}/sample-jsdoc}"
 if [[ -e "$dest" || -L "$dest" ]]; then
   echo "$dest already exists; keeping its contents."
   exit 0

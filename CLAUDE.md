@@ -1074,7 +1074,9 @@ type-checks the test sources. Run targeted tests during development, then the fu
 suites to catch shared state and integration regressions.
 
 Resolver, import/configuration or indexed-revision changes also require the affected
-large-fixture validation. Set up the fixtures from the project root when needed:
+large-fixture validation. The fixtures live in `$REVIEW_ME_SAMPLES` when it is set
+(`test_support::samples_dir`; the generators write there too), else in the project root.
+Set them up from the project root when needed:
 
 ```bash
 ./scripts/make-java-sample.sh

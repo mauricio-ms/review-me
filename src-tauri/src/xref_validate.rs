@@ -5,7 +5,8 @@
 //!     cargo test --lib xref_validate -- --ignored --nocapture
 //!
 //! Opt-in because its fixture is generated locally. Once requested, validation
-//! fails if `sample-java/` is absent or invalid.
+//! fails if `sample-java/` is absent or invalid. It is read from `$REVIEW_ME_SAMPLES`
+//! when that is set (where the script writes it too), else from the project root.
 
 use std::path::{Path, PathBuf};
 
@@ -13,9 +14,7 @@ use crate::revision::ProjectSource;
 use crate::xref;
 
 fn sample_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent().unwrap()
-        .join("sample-java")
+    crate::test_support::samples_dir().join("sample-java")
 }
 
 fn java_files(root: &Path) -> Vec<String> {

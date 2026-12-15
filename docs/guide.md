@@ -449,10 +449,11 @@ same definition and reference commands as code. Typedefs, callbacks, record prop
 member navigation. Explicit TypeScript annotations take precedence. Markdown code
 fences support highlighting only.
 
-For a runnable standalone example, run `./scripts/make-jsdoc-sample.sh` and open
-`sample-jsdoc/` as a repository. Its README lists navigation and reference checks;
-`npm --prefix sample-jsdoc start` runs it without installing dependencies. The generator
-preserves existing samples and edits.
+For a runnable standalone example, run `./scripts/make-jsdoc-sample.sh` and open the
+`sample-jsdoc/` it creates as a repository (in the project, or in `$REVIEW_ME_SAMPLES`
+when that is set; see [the development guide](development.md)). Its README lists
+navigation and reference checks, and the generator prints the `npm --prefix … start`
+that runs it without installing dependencies. It preserves existing samples and edits.
 
 A strip at the viewer's right edge, beside the scrollbar, maps the whole file: each change
 in its gutter sign's colour, flags in amber, the part on screen as a band and the cursor as
@@ -492,7 +493,8 @@ draws as a picture too. `C-c C-c` (`M-x image-toggle-display`) switches it to it
 and back, and the source is where its changes, flags and search are. Images are reviewed
 whole, as any binary file is: `r`, `!` and `u` take the file, and `]f` / `[f` walk the
 changed images with the other changed files. Files over 32 MiB aren't shown.
-To try it, run `./scripts/make-image-sample.sh` and open `sample-images/` as a repository:
+To try it, run `./scripts/make-image-sample.sh` and open the `sample-images/` it creates
+(in the project, or in `$REVIEW_ME_SAMPLES`) as a repository:
 a branch changes its pictures in every way a change can, and its README lists what to check.
 
 `C-s` searches the file the way Swiper does: the minibuffer lists the lines that match as

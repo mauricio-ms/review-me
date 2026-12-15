@@ -2,13 +2,16 @@
 # An independent repository for exercising images in review-me: every way a change can
 # touch one, in a branch's commits and in the working tree. Its README lists the checks.
 #
-#   ./scripts/make-image-sample.sh [dir]     # default: sample-images/
+#   ./scripts/make-image-sample.sh [dir]
+#
+# The default dir is sample-images/ in $REVIEW_ME_SAMPLES when that is set, else in the
+# project (gitignored); a relative dir is taken from the project root.
 #
 # The images are drawn by python3's standard library (PNG, BMP, ICO, SVG). With
 # ImageMagick installed, JPEG, GIF and WebP copies are added too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-dest="${1:-sample-images}"
+dest="${1:-${REVIEW_ME_SAMPLES:-.}/sample-images}"
 if [[ -e "$dest" || -L "$dest" ]]; then
   echo "$dest already exists; keeping its contents."
   exit 0

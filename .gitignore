@@ -27,7 +27,7 @@ CLAUDE.local.md
 # sandbox marker
 .ai-jail
 
-# local fixtures (own git repos)
+# local fixtures (own git repos), unless REVIEW_ME_SAMPLES puts them elsewhere
 sample/
 sample-java/
 sample-frontend/

@@ -5,9 +5,15 @@
 # M-. / M-, / M-? by hand in project mode.
 #
 # Each is a shallow checkout of one commit, its own git repo so review-me can open it.
-# The tree is gitignored. Safe to re-run: a sample already at its commit is kept.
+# The tree is fetched into $REVIEW_ME_SAMPLES when that is set (where the validation
+# reads it), else into the project, where it is gitignored. Safe to re-run: a sample
+# already at its commit is kept.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Into $REVIEW_ME_SAMPLES (absolute, or relative to the project root) when it is set.
+samples="${REVIEW_ME_SAMPLES:-.}"
+mkdir -p "$samples"
+cd "$samples"
 mkdir -p sample-frontend
 
 fetch() {

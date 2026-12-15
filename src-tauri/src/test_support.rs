@@ -1,7 +1,36 @@
 //! Isolated Git fixtures shared by backend integration tests.
-use std::path::Path;
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 
 use git2::{IndexAddOption, Oid, Repository, RepositoryInitOptions, Signature};
+
+/// The folder holding the sample repositories the opt-in validations read, as the
+/// `scripts/make-*-sample*.sh` generators write them: `$REVIEW_ME_SAMPLES` (absolute, or
+/// relative to the project root), else the project root itself.
+pub(crate) fn samples_dir() -> PathBuf {
+    samples_dir_from(std::env::var_os("REVIEW_ME_SAMPLES"))
+}
+
+fn samples_dir_from(value: Option<OsString>) -> PathBuf {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    match value {
+        // `join` keeps an absolute path as it is.
+        Some(dir) if !dir.is_empty() => project.join(dir),
+        _ => project.to_path_buf(),
+    }
+}
+
+#[test]
+fn samples_live_in_the_project_unless_review_me_samples_says_otherwise() {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    assert_eq!(samples_dir_from(None), project);
+    assert_eq!(samples_dir_from(Some("".into())), project);
+    assert_eq!(
+        samples_dir_from(Some("/elsewhere/samples".into())),
+        Path::new("/elsewhere/samples")
+    );
+    assert_eq!(samples_dir_from(Some("fixtures".into())), project.join("fixtures"));
+}
 
 pub(crate) fn required_sample(path: &Path, setup: &str) -> Result<Repository, String> {
     Repository::open_ext(

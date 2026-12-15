@@ -4,10 +4,15 @@
 # M-. / M-, / M-? by hand in project mode, plus a Markdown design note (docs/design.md)
 # to read in the viewer, rendered.
 #
-# The generated tree is gitignored and is its own git repo, so review-me can open it.
-# Safe to re-run: it wipes and rebuilds.
+# The generated tree is its own git repo, so review-me can open it. It is written to
+# $REVIEW_ME_SAMPLES when that is set (where the validation reads it), else into the
+# project, where it is gitignored. Safe to re-run: it wipes and rebuilds.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Into $REVIEW_ME_SAMPLES (absolute, or relative to the project root) when it is set.
+samples="${REVIEW_ME_SAMPLES:-.}"
+mkdir -p "$samples"
+cd "$samples"
 rm -rf sample-java
 
 mkdir -p sample-java/.
@@ -613,4 +618,4 @@ for ((line = 1; line <= 50000; line++)); do
     fi
 done > large-diff.txt
 
-echo "sample-java/ rebuilt ($(find . -name '*.java' | wc -l) java files, 50000-line diff fixture)"
+echo "$PWD rebuilt ($(find . -name '*.java' | wc -l) java files, 50000-line diff fixture)"
