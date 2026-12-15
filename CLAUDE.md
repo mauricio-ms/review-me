@@ -16,8 +16,32 @@ command line and centered pickers became an Emacs-style `M-x` minibuffer here (s
 "Commands and keys" below).
 
 It is MIT-licensed and released for Linux only: the README is the public face (what the
-tool is, installation, quick start), `docs/guide.md` the full user manual and
-`docs/development.md` the contributor guide. Keep user-visible changes reflected there.
+tool is, installation, quick start), and `docs/` documents every feature (see
+"Documentation" below).
+
+## Documentation
+
+The documentation lives in `docs/`, organised **by feature**, not by source file (the
+index is `docs/README.md`): `1-reviewing/`, `2-project/`, `3-navigation/`, `4-app/` and
+`5-development/`, each with a `README.md` overview. Every page follows one template:
+a blockquote summary, then **What happens** (behaviour as the reviewer sees it), **How it
+works**, **Where it is** (part → `file:line` link → symbol), **Code** (short excerpts,
+cuts marked `// …`), **Decisions**, **Tests**, **To change**, **See also**; a section that
+doesn't apply is left out. Short, concrete sentences; the user's view before the
+mechanism.
+
+Keep it **always current**: every code change that alters something documented updates
+the docs in the same task and the same commit. That covers:
+
+- a feature added, removed or changed: its page, its section's `README.md`, and the index
+  and feature → files map in `docs/README.md`;
+- code excerpts and `file:line` links when the cited code changes or moves (the symbol is
+  the stable reference; fix a drifted line number when you see one);
+- keys, command names, echo-area and prompt texts, and the constants named in "To change";
+- "Decisions": the new decision and, when it helps, the option turned down;
+- "Tests": the suites and test names that cover the feature.
+
+The README is updated too when what it describes changes.
 
 ## Commands
 
@@ -35,7 +59,7 @@ node scripts/record-demo.mjs # re-record the README's docs/images/demo.gif (+ de
 The demo recorder drives the real frontend in headless Chromium against the real backend
 (`src-tauri/src/demo_bridge.rs`, test-only: Tauri commands over loopback HTTP) and a repo
 from `scripts/make-demo-repo.sh`; its storyline is `scene()`. Re-record it after UI
-changes the demo shows (`docs/development.md`, "README demo").
+changes the demo shows (`docs/5-development/readme-demo.md`).
 
 The version is `scripts/version.sh` (`package.json`'s major.minor + the commit count,
 `-dev` with uncommitted changes) — never bump it by hand. `vite.config.ts` stamps it and

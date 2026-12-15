@@ -18,7 +18,7 @@
 <p align="center">
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="docs/guide.md">User guide</a> ·
+  <a href="docs/README.md">Documentation</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -114,7 +114,8 @@ npm run tauri build -- --bundles deb    # or rpm, appimage
 ```
 
 The packages are written to `src-tauri/target/release/bundle/`. See
-[Developing review-me](docs/development.md) to run it from source or install a local build.
+[Developing review-me](docs/5-development/development.md) to run it from source or
+install a local build.
 
 ## Quick start
 
@@ -159,10 +160,12 @@ Ctrl+x followed by `g`.
 
 ## Documentation
 
-- [User guide](docs/guide.md): every buffer, command and key in depth, from comparisons
-  and anchoring to notes, the project browser and cross-references.
-- [Developing review-me](docs/development.md): building, testing, architecture and the
-  release process.
+- [The documentation](docs/README.md): every feature in depth, by part: reviewing
+  (comparisons, marks, anchoring, the commits buffer, notes), the project buffer, getting
+  around (keys, windows, search, cross-references), the app, and development (building,
+  testing, releasing). Each page shows where the feature lives in the code.
+- [Developing review-me](docs/5-development/development.md): building, testing,
+  architecture and the release process.
 - In the app: `C-h b` lists every binding, `C-h m` the current buffer's, and `C-h k`
   says what a key does.
 

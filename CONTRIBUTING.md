@@ -16,10 +16,12 @@ start, so that your work fits where the project is going.
 
 ## Setting up
 
-[Developing review-me](docs/development.md) covers the prerequisites, running from
-source and the test suites. [`CLAUDE.md`](CLAUDE.md) describes the architecture and the
-conventions the code relies on. It is written for AI coding agents and human
-contributors alike, and it is worth reading before you change anything non-trivial.
+[Developing review-me](docs/5-development/development.md) covers the prerequisites,
+running from source and the architecture, and [Testing](docs/5-development/testing.md)
+the suites and what a change must cover. [`CLAUDE.md`](CLAUDE.md) describes the
+architecture and the conventions the code relies on. It is written for AI coding agents
+and human contributors alike, and it is worth reading before you change anything
+non-trivial.
 
 ## Pull requests
 
@@ -40,8 +42,9 @@ contributors alike, and it is worth reading before you change anything non-trivi
   locals and parameters as errors; there is no separate formatter, so match the style
   around your change. Key bindings follow Emacs conventions: every command gets an `M-x`
   name, and only frequently used ones get a key.
-- **Update the docs** ([user guide](docs/guide.md), README, `CLAUDE.md`) when you change
-  what a user or contributor needs to know.
+- **Update the docs** in the same commit when you change what a user or contributor needs
+  to know: the feature's page in [`docs/`](docs/README.md), and the README or `CLAUDE.md`
+  when they describe it.
 - **Write commit messages** with a short imperative subject, such as
   `Add Vim-style clipboard yanking`.
 
