@@ -110,8 +110,10 @@ export default function OpenRepoHost() {
 
   if (!open) return null;
 
-  // Directories only (files are not openable as a repo); substring-filtered.
+  // Directories only (files are not openable as a repo); substring-filtered. Hidden ones
+  // (`.local`) only once what is typed starts with a dot, as Emacs's find-file has it.
   const needle = query.trim().toLowerCase();
+  const showHidden = needle.startsWith(".");
   const rows: PickRow[] = [];
   if (pickingRoot ? listing : listing?.isRepo) {
     rows.push({ kind: "openHere", key: "open-here" });
@@ -121,6 +123,7 @@ export default function OpenRepoHost() {
   }
   for (const entry of listing?.entries ?? []) {
     if (entry.kind !== "directory") continue;
+    if (entry.name.startsWith(".") && !showHidden) continue;
     if (needle && !entry.name.toLowerCase().includes(needle)) continue;
     rows.push({ kind: "dir", key: `d:${entry.path}`, entry });
   }
@@ -160,8 +163,8 @@ export default function OpenRepoHost() {
       : "opening…"
     : (error ??
       (pickingRoot
-        ? "RET add root · TAB enter dir · DEL up · C-g quit"
-        : "RET open · TAB enter dir · DEL up · C-g quit"));
+        ? "RET add root · TAB enter dir · DEL up · . hidden · C-g quit"
+        : "RET open · TAB enter dir · DEL up · . hidden · C-g quit"));
 
   return (
     <NeoPicker<PickRow>

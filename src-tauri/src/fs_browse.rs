@@ -110,6 +110,8 @@ fn browse_dir(path: Option<String>) -> AppResult<PathBuf> {
     }
 }
 
+/// Every directory and file in `dir`, hidden ones included: the folder picker hides
+/// those itself until what is typed starts with a dot (`~/.local`).
 fn list_children(dir: &Path) -> Vec<Candidate> {
     let mut entries = Vec::new();
     let read_dir = match std::fs::read_dir(dir) {
@@ -122,9 +124,6 @@ fn list_children(dir: &Path) -> Vec<Candidate> {
             Err(_) => continue,
         };
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name.starts_with('.') {
-            continue;
-        }
         let is_symlink = file_type.is_symlink();
         let metadata = if is_symlink {
             entry.path().metadata().ok()
@@ -195,7 +194,7 @@ mod tests {
     use std::fs;
 
     #[test]
-    fn lists_directories_first_and_names_case_insensitively() {
+    fn lists_directories_first_and_names_case_insensitively_hidden_ones_too() {
         let dir = tempfile::tempdir().unwrap();
         for name in ["Zoo", "alpha", ".hidden"] {
             fs::create_dir(dir.path().join(name)).unwrap();
@@ -205,7 +204,8 @@ mod tests {
         }
         let result = list_file_system_entries(Some(dir.path().to_str().unwrap().into())).unwrap();
         assert_eq!(result.entries.iter().map(|e| (e.name.as_str(), e.kind)).collect::<Vec<_>>(), vec![
-            ("alpha", FileSystemEntryKind::Directory), ("Zoo", FileSystemEntryKind::Directory),
+            (".hidden", FileSystemEntryKind::Directory), ("alpha", FileSystemEntryKind::Directory),
+            ("Zoo", FileSystemEntryKind::Directory), (".secret", FileSystemEntryKind::File),
             ("A.txt", FileSystemEntryKind::File), ("b.txt", FileSystemEntryKind::File), ("Z.txt", FileSystemEntryKind::File),
         ]);
         assert!(!result.is_repo);

@@ -247,6 +247,41 @@ test("project-paths adjusts depth, removes roots, and adds a new root via folder
   await waitFor(() => document.querySelector(".project-paths-picker .neo-name")?.textContent === "~/code");
 });
 
+test("the folder picker hides dot-folders until the filter starts with a dot", async () => {
+  mock("list_project_library", () => sampleLibrary());
+  const dir = (name: string) => ({ name, path: `/home/u/${name}`, isSymlink: false, kind: "directory", isRepo: false });
+  mock("list_file_system_entries", () => ({
+    path: "/home/u", parent: "/home", isRepo: false,
+    entries: [dir(".cache"), dir(".local"), dir("code"), dir("my.notes")],
+  }));
+  mock("add_project_search_path", () => sampleLibrary());
+  mock("discover_projects", () => sampleLibrary());
+
+  await mount();
+  useUIStore.getState().openPicker("addSearchPath");
+  const input = () => document.querySelector<HTMLInputElement>(".open-repo #picker-input");
+  const names = () => Array.from(document.querySelectorAll(".open-repo .neo-row .neo-name"), (n) => n.textContent);
+  await waitFor(() => names().includes("code") && document.activeElement === input());
+  equal(names(), ["add this directory", "..", "code", "my.notes"]);
+  assert(document.querySelector(".open-repo")?.textContent?.includes(". hidden"), "the footer doesn't say how to show them");
+
+  // A dot in the middle still matches only visible names; a leading dot shows the hidden.
+  type(input()!, "notes");
+  await waitFor(() => names().length === 3);
+  equal(names(), ["add this directory", "..", "my.notes"]);
+  type(input()!, ".");
+  await waitFor(() => names().includes(".local"));
+  equal(names(), ["add this directory", "..", ".cache", ".local", "my.notes"]);
+  type(input()!, ".loca");
+  await waitFor(() => names().length === 3);
+  equal(names(), ["add this directory", "..", ".local"]);
+
+  key("Enter");
+  await waitFor(() => calls.some((c) => c.command === "add_project_search_path"));
+  equal(calls.find((c) => c.command === "add_project_search_path")?.args, { path: "/home/u/.local", maxDepth: null });
+  await waitFor(() => useUIStore.getState().picker === "projectPaths");
+});
+
 test("start screen falls back to discovered projects and '/' opens the global project switcher", async () => {
   const lib = sampleLibrary({ recent: [] });
   mock("list_project_library", () => lib);

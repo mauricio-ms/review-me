@@ -156,7 +156,8 @@ scopes existed load as working-tree marks and keep meaning exactly what they did
 
 Open the app and pick a repository on the start screen (`j`/`k` and `RET`, its
 number, or `/` to fuzzy-search), `C-x p p` to search recent and auto-discovered projects
-globally, or `M-x open` to browse the disk. The diff buffer
+globally, or `M-x open` to browse the disk (hidden folders such as `~/.local` show
+once what you type starts with a dot). The diff buffer
 shows everything changed in the working tree. Expand a file, walk its hunks, and tag as
 you review. `RET` opens the file at that line in the project buffer, where the file tree
 browses the rest of the repo (`C-x o` moves to it) and `q` comes back; every file you open
