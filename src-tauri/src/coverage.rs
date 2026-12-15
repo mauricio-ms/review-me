@@ -6,7 +6,9 @@ use serde::Serialize;
 use crate::commits;
 use crate::diff::{self, ChangedFile, DiffLineKind, DiffSpec, Hunk};
 use crate::error::AppResult;
-use crate::tags::{self, Anchor, AnchorSide, ReviewScope, ReviewedTag, TagStore};
+use crate::tags::{
+    self, Anchor, AnchorKind, AnchorSide, MarkTarget, ReviewScope, ReviewedTag, TagStore,
+};
 
 /// How far a tag store's marks get through a diff, counted in review *units*: a text
 /// hunk with something to review, or a whole binary/hunkless file. Each unit lands in exactly
@@ -150,6 +152,40 @@ pub fn summarize(files: &[ChangedFile], store: &TagStore) -> Coverage {
                 overlaps(ignored(), side, &file.path, lo, hi),
                 covers(&store.reviewed, side, &file.path, lo, hi),
             );
+        }
+    }
+    out
+}
+
+/// The mark that reviews each unit of `files` no reviewed tag in `store` covers yet —
+/// what `r` on every file row would add (`reviewWholeFile` in `src/lib/review-actions.ts`).
+/// Flagged and ignored units are included: their sections don't change, but a flag
+/// resolved later leaves its unit reviewed rather than back in To review.
+pub fn unreviewed(files: &[ChangedFile], store: &TagStore) -> Vec<MarkTarget> {
+    let mut out = Vec::new();
+    for file in files {
+        if is_file_unit(file) {
+            if !covers_file(&store.reviewed, &file.path) {
+                out.push(MarkTarget {
+                    file: file.path.clone(),
+                    start_line: 0,
+                    end_line: 0,
+                    kind: AnchorKind::File,
+                    side: AnchorSide::File,
+                });
+            }
+            continue;
+        }
+        for (side, lo, hi) in file.hunks.iter().filter_map(hunk_target) {
+            if !covers(&store.reviewed, side, &file.path, lo, hi) {
+                out.push(MarkTarget {
+                    file: file.path.clone(),
+                    start_line: lo,
+                    end_line: hi,
+                    kind: AnchorKind::Hunk,
+                    side,
+                });
+            }
         }
     }
     out

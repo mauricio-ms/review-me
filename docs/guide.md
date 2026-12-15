@@ -238,7 +238,7 @@ just the current buffer's keys; `C-h k` tells you what a key does.
 | `v` / `V` | Start/clear a visual line selection (extend with `j`/`k`) |
 | `yy` / `3yy` | Yank one / three source lines to the system clipboard |
 | `y` + motion / visual `y` | Yank through a row motion, or yank the selected lines |
-| `r` | Mark the file / hunk / selection **reviewed** (`✓`) |
+| `r` | Mark the file / hunk / selection **reviewed** (`✓`); on a commit's own row, the whole commit, after confirmation |
 | `u` | Unmark (asks first when that deletes a note) |
 | `f` | **Flag** (`⚑`) the file / hunk / selection (flagging it again keeps its note) |
 | `x` | **Resolve** flags on the note / file / hunk / selected lines, after confirmation (`M-x resolve`) |
@@ -307,6 +307,7 @@ upstream or nothing unpushed, its whole history under **Recent commits**.
 | `j` / `k` | Move down / up |
 | `gg` / `G` | Jump to the newest / oldest loaded commit |
 | `v` / `V` | Start or end visual selection of whole commits; extend with motions |
+| `r` | Mark this commit or the selected commits **reviewed** as a whole, after confirmation (`M-x review-commit`) |
 | `x` | **Resolve** all flags on this commit or the selected commits, after confirmation (`M-x resolve`) |
 | `Esc` / `C-g` | Cancel the commit selection |
 | `Enter` | Review that commit against its first parent, in the diff buffer |
@@ -339,6 +340,15 @@ header counts their commits and flags. The minibuffer asks, for example,
 `Resolve 12 flags across 4 selected commits? (y or n)`. Press `y` to resolve the
 whole batch; `n`, `Esc`, or `C-g` cancels and keeps your selection. `Enter` does
 not confirm. Without a selection, `x` targets the commit under the cursor.
+
+To sign off on commits you have read through, press `r` on one, or on a `v` selection.
+The minibuffer says how much that marks and asks first, for example
+`Mark all 12 changes in 3 commits reviewed? (y or n)`; as with `x`, `n`, `Esc` or `C-g`
+cancels and keeps the selection. Every change of each commit is marked reviewed, as `r`
+on each of its files would: a flagged or ignored change stays in its section, but a flag
+resolved later leaves its change reviewed rather than to review. A commit with nothing
+left to mark isn't asked about. While reviewing a commit, `r` on its own row at the top
+of the diff (or `M-x review-commit` from anywhere) does the same for that commit.
 
 Resolution removes active flags and their notes from future exports, while keeping
 the original notes, anchors and a resolution timestamp in `tags.json`'s

@@ -350,6 +350,51 @@ pub fn add_reviewed(
     load(root, scope)
 }
 
+/// What a new mark covers: `add_reviewed`'s arguments, for a batch.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MarkTarget {
+    pub file: String,
+    pub start_line: u32,
+    pub end_line: u32,
+    pub kind: AnchorKind,
+    pub side: AnchorSide,
+}
+
+/// Mark every target reviewed in its scope, as `add_reviewed` would one by one, but
+/// in a single write: all of them, or (on an error) none. Each scope's snapshot is read
+/// once, however many targets it has.
+pub fn add_reviewed_batch(root: &Path, batch: &[(ReviewScope, Vec<MarkTarget>)]) -> AppResult<()> {
+    if batch.iter().all(|(_, targets)| targets.is_empty()) {
+        return Ok(());
+    }
+    let mut store = read(root)?;
+    let git = repo::open(root).ok();
+    let created_at = now_millis();
+    for (scope, targets) in batch {
+        let snap = snapshot(root, git.as_ref(), scope);
+        for t in targets {
+            store.reviewed.retain(|tag| {
+                !same_range(&tag.anchor, scope, &t.file, t.start_line, t.end_line, t.side)
+            });
+            store.reviewed.push(ReviewedTag {
+                id: new_id("rev", &t.file, t.start_line, t.end_line),
+                anchor: anchor_in(
+                    snap.as_ref(),
+                    scope,
+                    &t.file,
+                    t.start_line,
+                    t.end_line,
+                    t.kind,
+                    t.side,
+                ),
+                created_at,
+                note: None,
+            });
+        }
+    }
+    write(root, &store)
+}
+
 pub fn add_flag(
     root: &Path,
     scope: &ReviewScope,
@@ -578,12 +623,24 @@ fn build_anchor(
 ) -> Anchor {
     let git = repo::open(root).ok();
     let snap = snapshot(root, git.as_ref(), scope);
+    anchor_in(snap.as_ref(), scope, file, start, end, kind, side)
+}
+
+/// `build_anchor` over a snapshot already in hand, so a batch reads each scope once.
+fn anchor_in(
+    snap: Option<&Snapshot>,
+    scope: &ReviewScope,
+    file: &str,
+    start: u32,
+    end: u32,
+    kind: AnchorKind,
+    side: AnchorSide,
+) -> Anchor {
     let (hash, before, after) = match side {
         // A binary file change is identified by its (old, new) blob oids, not by line
         // content. Line numbers are meaningless here.
         AnchorSide::File => {
             let hash = snap
-                .as_ref()
                 .map(|snap| {
                     let (old, new) = snap.blob_oids(file);
                     oid_pair(old, new)
@@ -592,7 +649,7 @@ fn build_anchor(
             (hash, Vec::new(), Vec::new())
         }
         AnchorSide::Commit => (String::new(), Vec::new(), Vec::new()),
-        side => match snap.as_ref().and_then(|snap| snap.lines(side, file)) {
+        side => match snap.and_then(|snap| snap.lines(side, file)) {
             Some(lines) => capture(&lines, start, end),
             None => (String::new(), Vec::new(), Vec::new()),
         },

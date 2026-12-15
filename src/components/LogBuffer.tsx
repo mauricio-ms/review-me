@@ -7,6 +7,7 @@ import { loadMoreLog, refreshCommitReviews, setLogHandle } from "../lib/log";
 import { enterCommit, enterLogRange } from "../lib/open-repo";
 import { currentPlace, recordJump } from "../lib/jumps";
 import { confirmAndResolve, setResolveHandler } from "../lib/resolve-flags";
+import { reviewWholeCommits, setLogReviewHandler } from "../lib/whole-commit";
 import { flagsForCommits } from "../lib/tauri";
 import { compileSwiper, nextSwiperHit, type SearchRepeat, type SwiperMatcher } from "../lib/swiper";
 import { setListSwiper } from "../lib/swiper-list";
@@ -360,6 +361,26 @@ export default function LogBuffer() {
   };
   useEffect(() => setResolveHandler("log", () => { void doResolve(); }));
 
+  // `r`: the commit at the cursor, or the selected ones, reviewed as a whole — asked
+  // first. A `n` keeps the selection; marking them ends it.
+  const doReview = async () => {
+    if (!repoPath) return;
+    if (selected.length === 0) {
+      useUIStore.getState().showFlash("No commits here to review");
+      useUIStore.getState().requestFocus();
+      return;
+    }
+    const oids = selected.map((c) => c.oid);
+    const isCurrent = () => {
+      const log = useLogStore.getState();
+      return useRepoStore.getState().repoPath === repoPath &&
+        log.ref === logRef && log.base === logBase &&
+        oids.every((oid) => log.commits.some((c) => c.oid === oid));
+    };
+    if (await reviewWholeCommits(selected, isCurrent) && isCurrent()) setVisualAnchorOid(null);
+  };
+  useEffect(() => setLogReviewHandler(() => { void doReview(); }));
+
   const handlers: Record<LogAction, KeyHandler> = {
     down: () => moveTo(cursor + 1),
     up: () => moveTo(cursor - 1),
@@ -376,6 +397,7 @@ export default function LogBuffer() {
       setVisualAnchorOid(null);
     },
     resolve: () => { void doResolve(); },
+    review: () => { void doReview(); },
     open: () => enter(commits[cursor]),
     // magit's way: the log stays, the commit opens beside it.
     "open-other": () => enter(commits[cursor], { other: true }),

@@ -106,8 +106,8 @@ export async function ignoreGeneratedFiles(): Promise<number> {
   return count;
 }
 
-/** Ask a `y` / `n` question in the minibuffer. */
-function yOrN(prompt: string): Promise<boolean> {
+/** Ask a `y` / `n` question in the minibuffer: `y` is true; `n`, `C-g` and `ESC` false. */
+export function yOrN(prompt: string): Promise<boolean> {
   return new Promise((resolve) =>
     useMinibufferStore.getState().open({ kind: "confirm", prompt, onAnswer: resolve }),
   );

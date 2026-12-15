@@ -83,7 +83,8 @@ symbol index per language in a global `Mutex`.
   UTF-16 match ranges. `SearchRegistry` holds cancellation tokens for async searches;
   `search_repo` runs blocking Git/filesystem reads on Tauri's worker pool.
 - `tags.rs` review/flag persistence + **anchoring** (see below). `tree.rs` ignore-aware dir listing that **compacts single-folder chains**: a folder holding only one folder is one entry (`name` `java/com/acme`, `path` the deepest folder, which is what expanding it lists) — the changed-files view (`buildChanged`) does the same, and parent navigation climbs to the nearest listed ancestor. `fuzzy.rs` nucleo-matcher file ranking.
-- `coverage.rs` review progress over a computed diff (`summarize`, `commit_reviews` for the log's rows) and the covers/overlaps helpers `review_commit.rs` stages by — the Rust twin of `src/lib/coverage.ts`; keep the two in step.
+- `coverage.rs` review progress over a computed diff (`summarize`, `commit_reviews` for the log's rows, `unreviewed` for the marks a whole-commit review adds) and the covers/overlaps helpers `review_commit.rs` stages by — the Rust twin of `src/lib/coverage.ts`; keep the two in step.
+- `whole_commit.rs` marks commits reviewed as a whole: `plan` (each commit's units, and those no reviewed tag covers — flagged and ignored ones included) and `mark_reviewed`, which writes every commit's marks through `tags::add_reviewed_batch` in one write, all or none. Only full oids are accepted.
 - `counterpart.rs` test ↔ code by naming convention (`FooTest.java` ↔ `Foo.java`, `foo.test.ts`, `Foo.spec.ts` ↔ `Foo.vue`/`.svelte`/`.astro`, `foo.cy.ts`, `test_foo.py`, `foo_test.go`, `__tests__/`) for `C-x 4 t`: `rank` is pure (closeness = same folder with role folders like `test`/`main` set aside, then shared tail, then shared head) and says whether its best is `decisive`.
 - `generated.rs` labels a changed file generated (`ChangedFile.generated`): `.gitattributes`'
   `linguist-generated`/`linguist-vendored`/`-diff` first, then well-known names (lockfiles,
@@ -461,6 +462,15 @@ are commit-scope only (`notesAvailable`). The diff buffer renders each as a `not
 under the first hunk it touches (or under the file row, a whole-file note first), and the
 commit's as a `commitNote` row under the commit; a note row's scope is its flag's
 target, so `u` there (or on the commit row) asks, then takes it.
+
+**Whole commits** are marked reviewed by `r` in the log (the cursor's commit or the `v`
+selection), `r` on a commit diff's own rows (`commit`/`commitNote`), and
+`M-x review-commit` (`lib/whole-commit.ts`: the log registers its handler, elsewhere it
+takes the commit under review). `reviewWholeCommits` asks `whole_commit_plan` first, so
+the `confirm` names how many changes it marks and a commit with nothing left is not asked
+about; `y` sends `mark_commits_reviewed` (one write, returning the scope on screen's
+tags), then refreshes the log's rows and progress. Every unit gets a reviewed tag, as `r`
+on each file row would, so a flag resolved later leaves its unit reviewed.
 
 `x` / `M-x resolve` works in the diff and log through `lib/resolve-flags.ts`'s
 registered buffer handlers. Every resolution uses the existing minibuffer `confirm`:
@@ -1008,6 +1018,7 @@ and keep their TypeScript included in `tsconfig.tests.json`.
 Existing suites: `test:coverage` (review classification/progress, not code-coverage
 instrumentation), `test:algorithms`, `test:navigation`, `test:loading`, `test:keyboard`,
 `test:review`, `test:log` (full-range progress, paging, refresh and stale replies),
+`test:whole-commit` (marking whole commits reviewed: confirmation, batches, failures, stale replies),
 `test:grep` (bottom search picker, scopes, dismissal, project navigation and cancellation),
 `test:previews` (grep/xref/buffer candidates, focus, adoption, restoration and stale reads),
 `test:images` (pictures, before/after, failures, stale old-side reads, keys, SVG toggle),

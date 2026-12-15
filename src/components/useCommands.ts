@@ -25,6 +25,7 @@ import { resizeTree, revealFile, toggleChangedOnly, toggleTree } from "../lib/pr
 import { flagHere, gotoFileToReview } from "../lib/project-review";
 import { ignoreGeneratedFiles } from "../lib/review-actions";
 import { resolveAtCursor } from "../lib/resolve-flags";
+import { reviewCommitHere } from "../lib/whole-commit";
 import { adjustTextScale } from "../lib/text-scale";
 import { cleanupProjects, discoverProjects } from "../lib/tauri";
 import { versionLine } from "../lib/version";
@@ -72,6 +73,7 @@ export type CommandId =
   | "diff-mode"
   | "flag"
   | "resolve"
+  | "review-commit"
   | "note"
   | "note-file"
   | "note-commit"
@@ -533,6 +535,22 @@ export function useCommands(close: CommandClose): {
       run: () => {
         close({ restoreFocus: false });
         resolveAtCursor();
+      },
+    },
+    {
+      id: "review-commit",
+      name: "review-commit",
+      aliases: ["mark-commit-reviewed", "review-whole-commit"],
+      label:
+        activeBuffer === "log"
+          ? "mark the commit at the cursor, or the selected commits, reviewed as a whole (asks first)"
+          : comparison.kind === "commit"
+            ? `mark ${shortOid(comparison.oid)} reviewed as a whole (asks first)`
+            : "mark a whole commit reviewed (in the log, or while reviewing one)",
+      enabled: !!repo && (activeBuffer === "log" || comparison.kind === "commit"),
+      run: () => {
+        close({ restoreFocus: false });
+        reviewCommitHere();
       },
     },
     {

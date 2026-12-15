@@ -19,6 +19,7 @@ use crate::review_commit::{
 };
 use crate::tags::{self, AnchorKind, AnchorSide, FlagRef, FlagTag, ReviewScope, TagStore};
 use crate::tree::{self, TreeListing};
+use crate::whole_commit::{self, WholeCommit};
 use crate::xref::{self, Audit, IndexStats, Occurrences, SymbolRef, XrefResult};
 
 /// Resolve and validate the repo at `repo`, returning its canonical working-dir root.
@@ -135,6 +136,38 @@ pub async fn log_coverage(
     .map_err(|error| {
         crate::error::AppError::Repo(format!("could not calculate log coverage: {error}"))
     })?
+}
+
+/// How much reviewing each of `oids` as a whole would mark, for the question asked first.
+/// A selection of commits means a diff each, so it runs off the event loop.
+#[tauri::command]
+pub async fn whole_commit_plan(repo: String, oids: Vec<String>) -> AppResult<Vec<WholeCommit>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let repository = repo::open(&PathBuf::from(repo))?;
+        let root = repo::root(&repository)?;
+        whole_commit::plan(&repository, &root, &oids)
+    })
+    .await
+    .map_err(|error| crate::error::AppError::Repo(format!("could not read the commits: {error}")))?
+}
+
+/// Mark each of `oids` reviewed as a whole, in one write, and return `scope`'s tags —
+/// the comparison on screen, which may be one of the commits. Reviewed marks aren't
+/// part of the notes export, so there is nothing to sync.
+#[tauri::command]
+pub async fn mark_commits_reviewed(
+    repo: String,
+    scope: ReviewScope,
+    oids: Vec<String>,
+) -> AppResult<TagStore> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let repository = repo::open(&PathBuf::from(repo))?;
+        let root = repo::root(&repository)?;
+        whole_commit::mark_reviewed(&repository, &root, &oids)?;
+        tags::load(&root, &scope)
+    })
+    .await
+    .map_err(|error| crate::error::AppError::Repo(format!("could not mark the commits: {error}")))?
 }
 
 /// Resolve a typed revision (abbreviated sha, `HEAD~2`, a ref) to a full commit, so

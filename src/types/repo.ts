@@ -206,6 +206,18 @@ export interface CommitReview {
   notes: number;
 }
 
+/**
+ * How much of a commit reviewing it as a whole would mark. Mirrors
+ * `whole_commit::WholeCommit`.
+ */
+export interface WholeCommit {
+  oid: string;
+  /** Its review units: text hunks, and binary or hunkless files. */
+  total: number;
+  /** The units no reviewed tag covers yet — flagged and ignored ones included. */
+  unreviewed: number;
+}
+
 export type FileSystemEntryKind = "directory" | "file";
 
 export interface FileSystemEntry {

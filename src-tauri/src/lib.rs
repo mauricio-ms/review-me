@@ -21,6 +21,7 @@ mod revision;
 mod storage;
 mod tags;
 mod tree;
+mod whole_commit;
 mod window;
 mod xref;
 #[cfg(test)]
@@ -43,6 +44,8 @@ pub fn run() {
             commands::list_commits,
             commands::commit_reviews,
             commands::log_coverage,
+            commands::whole_commit_plan,
+            commands::mark_commits_reviewed,
             commands::resolve_commit,
             commands::list_recent_repos,
             commands::forget_repo,

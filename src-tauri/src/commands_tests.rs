@@ -390,6 +390,68 @@ fn an_invalid_batch_cannot_partially_change_tags_or_note_documents() {
 }
 
 #[test]
+fn marking_commits_reviewed_plans_then_marks_each_scope_and_keeps_notes() {
+    let (fixture, base, tip) = fixture();
+    note(&fixture, &tip, "Keep this concern");
+    let notes = fs::read(document(&fixture, &tip)).unwrap();
+    let both = vec![base.clone(), tip.clone()];
+
+    let plan = tauri::async_runtime::block_on(whole_commit_plan(fixture.arg(), both.clone())).unwrap();
+    assert_eq!(
+        serde_json::to_value(&plan).unwrap(),
+        serde_json::json!([
+            { "oid": base, "total": 1, "unreviewed": 1 },
+            { "oid": tip, "total": 1, "unreviewed": 1 },
+        ])
+    );
+    assert!(load_tags(fixture.arg(), scope(&base)).unwrap().reviewed.is_empty());
+
+    let store = tauri::async_runtime::block_on(mark_commits_reviewed(
+        fixture.arg(),
+        scope(&tip),
+        both.clone(),
+    ))
+    .unwrap();
+    assert_eq!(store.reviewed.len(), 1);
+    assert!(store.reviewed.iter().all(|t| t.anchor.scope == scope(&tip)));
+    assert_eq!(store.flags.len(), 1, "the flag and its note stay");
+    let coverage: Vec<_> = commit_reviews(fixture.arg(), both)
+        .unwrap()
+        .into_iter()
+        .map(|r| (r.oid, r.coverage))
+        .collect();
+    assert_eq!(
+        coverage,
+        [
+            (base, Coverage { total: 1, reviewed: 1, flagged: 0, ignored: 0 }),
+            (tip.clone(), Coverage { total: 1, reviewed: 0, flagged: 1, ignored: 0 }),
+        ]
+    );
+    assert_eq!(fs::read(document(&fixture, &tip)).unwrap(), notes);
+    assert!(load_tags(fixture.arg(), ReviewScope::Worktree)
+        .unwrap()
+        .reviewed
+        .is_empty());
+}
+
+#[test]
+fn a_batch_naming_a_bad_commit_marks_none_of_them() {
+    let (fixture, base, tip) = fixture();
+    note(&fixture, &tip, "Existing state");
+    let path = fixture.path().join(".review-me/tags.json");
+    let tags = fs::read(&path).unwrap();
+    for bad in [tip[..7].to_string(), "f".repeat(40)] {
+        let error = tauri::async_runtime::block_on(mark_commits_reviewed(
+            fixture.arg(),
+            scope(&tip),
+            vec![base.clone(), bad],
+        ));
+        assert!(error.is_err());
+        assert_eq!(fs::read(&path).unwrap(), tags);
+    }
+}
+
+#[test]
 fn a_failed_note_projection_preserves_the_saved_flag_and_export_can_repair_it() {
     let (fixture, _, oid) = fixture();
     crate::review_dir::ensure(fixture.path()).unwrap();

@@ -25,6 +25,7 @@ import { KEYMAP, type DiffAction } from "../lib/keymap";
 import { COMMIT_TARGET, flagTarget, hasNote, openNoteFor } from "../lib/notes";
 import { wholeFileTarget } from "../lib/project-review";
 import { confirmAndResolve, setResolveHandler } from "../lib/resolve-flags";
+import { reviewWholeCommits } from "../lib/whole-commit";
 import { leaveHistory } from "../lib/open-repo";
 import { openFileFromDiff } from "../lib/project";
 import type { SearchRepeat, SwiperMatcher } from "../lib/swiper";
@@ -1020,6 +1021,16 @@ export default function DiffBuffer() {
     const row = rows[cursor];
     if (visualAnchor == null && row?.kind === "file") {
       void reviewWholeFile(row.file);
+      return;
+    }
+    // The commit's own rows stand for the commit as a whole: every change in it, asked
+    // first.
+    if (visualAnchor == null && commit && (row?.kind === "commit" || row?.kind === "commitNote")) {
+      const { repoPath, comparisonEpoch } = useRepoStore.getState();
+      void reviewWholeCommits([commit], () => {
+        const now = useRepoStore.getState();
+        return now.repoPath === repoPath && now.comparisonEpoch === comparisonEpoch;
+      });
       return;
     }
     const scope = targetScope();

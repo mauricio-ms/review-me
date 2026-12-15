@@ -18,6 +18,7 @@ import type {
   RememberedRepo,
   RepoInfo,
   TreeListing,
+  WholeCommit,
 } from "../types/repo";
 import type {
   PreparedReviewedCommit,
@@ -75,6 +76,19 @@ export function commitReviews(repo: string, oids: string[]): Promise<CommitRevie
 /** Review units across the whole log range, including untouched and unloaded commits. */
 export function logCoverage(repo: string, refName: string, baseRef: string | null): Promise<Coverage> {
   return invoke<Coverage>("log_coverage", { repo, refName, baseRef });
+}
+
+/** How much reviewing each of `oids` (full oids) as a whole would mark. */
+export function wholeCommitPlan(repo: string, oids: string[]): Promise<WholeCommit[]> {
+  return invoke<WholeCommit[]>("whole_commit_plan", { repo, oids });
+}
+
+/**
+ * Mark each of `oids` reviewed as a whole, in one write (all or none), returning
+ * `scope`'s tags: the comparison on screen.
+ */
+export function markCommitsReviewed(repo: string, scope: ReviewScope, oids: string[]): Promise<TagStore> {
+  return invoke<TagStore>("mark_commits_reviewed", { repo, scope, oids });
 }
 
 /** Expand a typed revision (short sha, `HEAD~2`, a ref) to a full commit. */
