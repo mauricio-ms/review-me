@@ -1,5 +1,5 @@
 import { afterEach, assert, beforeEach, calls, deferred, equal, mock, run, test, waitFor } from "./support";
-import { branches, branchSpec, OID, openFile, PARENT, repoFixture, resetState, summary } from "./fixtures";
+import { branches, branchSpec, file, hunk, line, OID, openFile, PARENT, repoFixture, resetState, summary } from "./fixtures";
 import { createRoot, type Root } from "react-dom/client";
 import { EditorView } from "@codemirror/view";
 import AppShell from "../src/components/AppShell";
@@ -187,6 +187,66 @@ test("a single resolved definition still jumps directly", async () => {
   mock("find_definition", () => [xref()]);
   await gotoDefinitionAt(85, 2); await waitFor(() => activeView()?.state.doc.toString() === text);
   equal(reads().length, 0); equal(pane(), null); equal(useHistoryStore.getState().back.length, 1);
+});
+
+const LONG = Array.from({ length: 300 }, (_, i) => `line ${i + 1}`).join("\n");
+/** A diff whose only change is on line 150 of a 300-line file. */
+function changeFarDown() {
+  repoFixture(undefined, summary(undefined, [file({ hunks: [hunk({
+    header: "@@ -148,5 +148,5 @@", oldStart: 148, oldLines: 5, newStart: 148, newLines: 5,
+    lines: [line("context", 148, 148, "line 148"), line("context", 149, 149, "line 149"),
+      line("removed", 150, null, "old 150"), line("added", null, 150, "line 150"),
+      line("context", 151, 151, "line 151"), line("context", 152, 152, "line 152")],
+  })] })]));
+}
+/** The selected window's cursor is on line `n`, and that line is inside its scroller. */
+function cursorOnScreen(n: number): boolean {
+  const view = activeView();
+  if (!view || view.state.doc.lines < n) return false;
+  if (view.state.doc.lineAt(view.state.selection.main.head).number !== n) return false;
+  const at = view.coordsAtPos(view.state.doc.line(n).from);
+  const box = view.scrollDOM.getBoundingClientRect();
+  return at != null && at.top >= box.top && at.bottom <= box.bottom;
+}
+const frames = (n = 3) => new Promise<void>((done) => {
+  const next = (left: number) => left === 0 ? done() : requestAnimationFrame(() => next(left - 1));
+  next(n);
+});
+async function openFromDiff() {
+  await mount();
+  await waitFor(() => document.querySelector(".diff-file-row"));
+  document.querySelector<HTMLElement>(".diff-buffer")!.focus();
+  document.querySelector<HTMLElement>(".diff-file-row")!.click();
+  await waitFor(() => document.querySelector(".diff-file-row.is-selected"));
+  key("Enter");
+}
+
+test("a file opened from the diff while still being read shows its first change, with the keyboard", async () => {
+  changeFarDown();
+  const read = deferred<string>();
+  mock("read_file", () => read.promise);
+  await openFromDiff();
+  await waitFor(() => document.querySelector(".project-viewer-empty")?.textContent === "reading a.ts…");
+  read.resolve(LONG);
+  await waitFor(() => cursorOnScreen(150), "line 150 is not on screen");
+  // Still there once the jump's scroll is measured and the place saved.
+  await frames();
+  assert(cursorOnScreen(150), "the view scrolled away from line 150");
+  assert(activeView()?.hasFocus, "the file doesn't have the keyboard");
+  equal(ws().treeFocused, false);
+});
+
+test("reading an open file again keeps the reader's line on screen", async () => {
+  changeFarDown();
+  mock("read_file", () => LONG);
+  await openFromDiff();
+  await waitFor(() => cursorOnScreen(150));
+  await frames();
+  const id = useFilesStore.getState().buffers[0].id;
+  useFilesStore.getState().update(id, { content: LONG.replace("line 1\n", "line one\n") });
+  await waitFor(() => activeView()?.state.doc.line(1).text === "line one");
+  await frames();
+  assert(cursorOnScreen(150), "the re-read lost the reader's place");
 });
 
 test("other-window preview removes its temporary split on cancel and keeps a real split on acceptance", async () => {

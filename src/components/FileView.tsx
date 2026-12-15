@@ -207,11 +207,15 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
   }, [deleted, view]);
 
   // A re-read replaces the whole document, which drops the cursor at its start: put it
-  // back where the reader was.
-  const shownContent = useRef(content);
+  // back where the reader was. Only a re-read: a view just created opened where it was
+  // asked to (`onCreateEditor`), and the place saved since then has no scroll yet — the
+  // centring is still to be measured — so applying it again would undo the jump.
+  const shownContent = useRef<{ view: EditorView; content: string } | null>(null);
   useEffect(() => {
-    if (transient || !view || shownContent.current === content) return;
-    shownContent.current = content;
+    if (transient || !view || content == null) return;
+    const was = shownContent.current;
+    shownContent.current = { view, content };
+    if (!was || was.view !== view || was.content === content) return;
     const pos = positionOf(win, bufferId);
     if (pos) applyPosition(view, pos);
   }, [bufferId, content, view, win, transient]);
