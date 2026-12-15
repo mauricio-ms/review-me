@@ -159,8 +159,8 @@ const DIFF_KEYS = [
   { keys: ["] s"], action: "next-section", doc: "next section" },
   { keys: ["[ s"], action: "prev-section", doc: "previous section" },
   { keys: ["TAB"], action: "toggle", doc: "fold or unfold (the commit message too)" },
-  { keys: ["RET"], action: "open", doc: "open the file, at this line, as a buffer" },
-  { keys: ["o"], action: "open-other", doc: "open the file, at this line, in the other window" },
+  { keys: ["RET"], action: "open", doc: "open the file at this line (on a file or hunk, its first change), as a buffer" },
+  { keys: ["o"], action: "open-other", doc: "open the file, there, in the other window" },
   {
     keys: ["C-o"],
     action: "display-other",

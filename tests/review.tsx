@@ -13,6 +13,9 @@ import { useRepoStore } from "../src/state/repo";
 import { useTagsStore } from "../src/state/tags";
 import { useUIStore } from "../src/state/ui";
 import { useWindowStore } from "../src/state/windows";
+import { useFilesStore } from "../src/state/files";
+import { positionOf } from "../src/lib/project-view";
+import { showDiff } from "../src/lib/buffers";
 import type { AnchorKind, AnchorSide, ReviewScope, TagStore } from "../src/types/tags";
 
 let root: Root | null = null;
@@ -65,6 +68,37 @@ test("reviewing a file through its diff key marks its complete hunk and updates 
     repo: "/fixture", scope: { kind: "worktree" }, file: "a.ts", startLine: 1, endLine: 3, kind: "hunk", side: "new",
   });
   await waitFor(() => document.querySelector(".diff-section-header.section-reviewed"), "Reviewed section missing");
+});
+
+test("RET on a file or hunk row opens the file at its first change, not the context above it", async () => {
+  const later = hunk({ id: "h2", header: "@@ -10,3 +10,4 @@", oldStart: 10, oldLines: 3, newStart: 10, newLines: 4,
+    lines: [line("context", 10, 10), line("context", 11, 11), line("added", null, 12, "new"), line("context", 12, 13)] });
+  const gone = file({ path: "gone.ts", status: "deleted", addedLines: 0, removedLines: 2, hunks: [hunk({
+    id: "h3", header: "@@ -1,2 +0,0 @@", oldStart: 1, oldLines: 2, newStart: 0, newLines: 0,
+    lines: [line("removed", 1, null, "one"), line("removed", 2, null, "two")] })] });
+  repoFixture(undefined, summary(undefined, [file({ hunks: [hunk(), later] }), gone]));
+  mock("read_file", () => Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join("\n"));
+  await mount();
+  const opened = async (selector: string, index: number, path: string) => {
+    await click(selector, index);
+    await waitFor(() => document.querySelectorAll(selector)[index]?.classList.contains("is-selected"));
+    key("Enter");
+    await waitFor(() => useFilesStore.getState().buffers.some(b => b.path === path), `${path} did not open`);
+    const buffer = useFilesStore.getState().buffers.find(b => b.path === path)!;
+    const { selected, shown } = useWindowStore.getState();
+    equal(shown[selected], buffer.id);
+    const at = { line: positionOf(selected, buffer.id)?.line, source: buffer.source };
+    // Back to the diff for the next row.
+    showDiff(); await waitFor(() => document.querySelector(".diff-buffer"));
+    document.querySelector<HTMLElement>(".diff-buffer")!.focus();
+    return at;
+  };
+  // The first hunk's change is on line 2, under a line of context.
+  equal(await opened(".diff-file-row", 0, "a.ts"), { line: 2, source: { kind: "worktree" } });
+  // The second hunk's is on line 12, under two.
+  equal((await opened(".diff-hunk-row", 1, "a.ts")).line, 12);
+  // A deleted file exists only at HEAD, and opens there at its top.
+  equal(await opened(".diff-file-row", 1, "gone.ts"), { line: 1, source: { kind: "commit", oid: PARENT } });
 });
 
 test("rename-only rows display both paths and can be reviewed with r", async () => {

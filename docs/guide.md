@@ -233,7 +233,7 @@ just the current buffer's keys; `C-h k` tells you what a key does.
 | `]h` / `[h` | Next / previous **hunk** |
 | `]s` / `[s` | Next / previous **section** |
 | `Tab` | Fold / unfold the section, file, or hunk under the cursor (or a commit's message) |
-| `Enter` | Open the file under the cursor, at that line, as a buffer |
+| `Enter` | Open the file under the cursor, at that line, as a buffer (from a file or hunk row, at its first change) |
 | `o` | The same, in the other window |
 | `C-o` | Show it in the other window, staying in the diff |
 | `v` / `V` | Start/clear a visual line selection (extend with `j`/`k`) |

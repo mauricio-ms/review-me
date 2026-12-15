@@ -28,6 +28,7 @@ import { confirmAndResolve, setResolveHandler } from "../lib/resolve-flags";
 import { reviewWholeCommits } from "../lib/whole-commit";
 import { leaveHistory } from "../lib/open-repo";
 import { openFileFromDiff } from "../lib/project";
+import { firstChange, hunkFirstChange } from "../lib/project-diff";
 import type { SearchRepeat, SwiperMatcher } from "../lib/swiper";
 import { markMatches, setListSwiper, swipeList } from "../lib/swiper-list";
 import {
@@ -1170,18 +1171,24 @@ export default function DiffBuffer() {
   };
 
   // Open the file under the cursor as a buffer, at the line the cursor maps to (line →
-  // that line, hunk → its start, file → first change). The scope's side also picks the
-  // revision: old-side content (a deletion) only exists in the base, so opening it
-  // must not fall back to the working tree.
+  // that line; hunk and file → their first change, where `] c` and `] f` land, not the
+  // context above it). The side also picks the revision: old-side content (a deletion)
+  // only exists in the base, so opening it must not fall back to the working tree.
   // `o` opens it in the other window, `C-o` only shows it there (the diff keeps the
   // keyboard, so you can go on down the hunks with the file beside them).
   const openAtCursor = (options: ShowOptions = {}) => {
-    const file = rowFile(rows[cursor]);
+    const row = rows[cursor];
+    const file = rowFile(row);
     if (!file) return;
+    if (row.kind === "file") {
+      const { side, line } = firstChange(file);
+      openFileFromDiff(file.path, side, line, options);
+      return;
+    }
     const scope = cursorScope();
-    const line = scope ? scope.lo : 1;
     const side = scope?.side === "old" ? "old" : "new";
-    openFileFromDiff(file.path, side, line, options);
+    const first = row.kind === "hunk" && side === "new" ? hunkFirstChange(file, row.hunk) : null;
+    openFileFromDiff(file.path, side, first ?? scope?.lo ?? 1, options);
   };
 
   const jumpTo = (predicate: (r: Row) => boolean, dir: 1 | -1) => {

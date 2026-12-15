@@ -1,6 +1,6 @@
 import { useRepoStore } from "../state/repo";
 import { useUIStore } from "../state/ui";
-import type { ChangedFile, DiffLine, DiffSummary } from "../types/diff";
+import type { ChangedFile, DiffLine, DiffSummary, Hunk } from "../types/diff";
 import { sameSource, type ProjectSource } from "../types/repo";
 import { currentFile } from "./buffers";
 import { changedFileOrder } from "./changed-tree";
@@ -146,6 +146,22 @@ export function blockStart(block: ChangeBlock): number {
   return block.modified[0] ?? block.added[0] ?? block.removedAt;
 }
 
+/**
+ * Where a changed file opens: at its first change, as `] f` lands, rather than on the
+ * context above it. A deleted file has only its old side, and opens at its top.
+ */
+export function firstChange(file: ChangedFile): { side: "new" | "old"; line: number } {
+  if (file.status === "deleted") return { side: "old", line: 1 };
+  const first = changeBlocks(file)[0];
+  return { side: "new", line: first ? blockStart(first) : 1 };
+}
+
+/** The new-side line a hunk's first change starts on, or null for one with none there. */
+export function hunkFirstChange(file: ChangedFile, hunk: Hunk): number | null {
+  const block = changeBlocks(file).find((b) => b.id.startsWith(`${hunk.id}:`));
+  return block ? blockStart(block) : null;
+}
+
 /** The block at `line` (its index), if the line is on one. */
 export function changeAtLine(blocks: ChangeBlock[], line: number): number {
   return blocks.findIndex((block) => {
@@ -215,8 +231,7 @@ export function gotoChangedFile(step: 1 | -1, count = 1): void {
   }
   const next = at < 0 ? (step > 0 ? count - 1 : files.length - count) : at + step * count;
   const target = files[Math.min(Math.max(next, 0), files.length - 1)];
-  const deleted = target.status === "deleted";
-  const first = deleted ? undefined : changeBlocks(target)[0];
-  openFileFromDiff(target.path, deleted ? "old" : "new", first ? blockStart(first) : 1);
+  const { side, line } = firstChange(target);
+  openFileFromDiff(target.path, side, line);
   ui.showFlash(`${target.path} — changed file ${files.indexOf(target) + 1}/${files.length}`);
 }
