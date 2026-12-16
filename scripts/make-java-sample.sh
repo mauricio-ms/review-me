@@ -31,10 +31,43 @@ Deliberate traps:
 - `com.example.model.Book` and `com.example.dup.Book` share a simple name.
 - `Book.restock` has three overloads; `Author.name()` and `Library.name` share one.
 - `Library.legacyRestock` uses `var`, which the resolver cannot see through.
-- `List`, `RuntimeException` and friends live in jars, so they are unresolvable.
+- `List`, `RuntimeException` and `Objects.requireNonNull` live in the JDK (`src.zip` / `javap`).
+- `org.acme.isbn.Isbn` (and `CheckDigit` it references) live in `libs/isbn-utils-1.2.0-sources.jar`
+  so you can jump into a third-party source jar (`M-.` on `Isbn.parse` or `isbn.formatted()`)
+  and keep stepping inside the jar (`M-.` on `CheckDigit`).
+- `org.acme.metrics.ShelfCounter` lives in bytecode-only `libs/shelf-metrics-1.0.0.jar` to
+  exercise the `javap -p` signature fallback when no source jar is present.
 - `service.Catalog` calls `Strings.shout`/`join` and reads `Strings.SEPARATOR` through
   `import static`, and `App` through `import static ...Strings.*`; `dup.Megaphone.shout`
   shares the name. `requireNonNull` is statically imported from the JDK.
+JAVA_EOF
+
+cat > sample-java/.gitignore <<'JAVA_EOF'
+libs/
+JAVA_EOF
+
+cat > sample-java/pom.xml <<'JAVA_EOF'
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId>
+  <artifactId>sample-java</artifactId>
+  <version>1.0.0</version>
+  <properties>
+    <java.version>21</java.version>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.acme</groupId>
+      <artifactId>isbn-utils</artifactId>
+      <version>1.2.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.acme</groupId>
+      <artifactId>shelf-metrics</artifactId>
+      <version>1.0.0</version>
+    </dependency>
+  </dependencies>
+</project>
 JAVA_EOF
 
 # Every construct the Markdown viewer renders, with links into the Java above and a few
@@ -449,10 +482,13 @@ import static com.example.util.Strings.shout;
 import static java.util.Objects.requireNonNull;
 
 import com.example.model.Book;
+import org.acme.isbn.Isbn;
+import org.acme.metrics.ShelfCounter;
 
 /** Static imports: the helpers are called bare, as if they were Catalog's own. */
 public class Catalog {
     private final Library library;
+    private final ShelfCounter counter = new ShelfCounter();
 
     public Catalog(Library library) {
         this.library = requireNonNull(library);
@@ -466,6 +502,13 @@ public class Catalog {
     /** Nested static-import calls, and a static-import constant. */
     public String label(Book book) {
         return join(shout(book.title()), SEPARATOR);
+    }
+
+    /** Uses external jar dependencies (source jar + bytecode-only jar). */
+    public String registerIsbn(String rawIsbn) {
+        Isbn isbn = Isbn.parse(rawIsbn);
+        counter.increment();
+        return isbn.formatted();
     }
 }
 JAVA_EOF
@@ -600,6 +643,93 @@ public final class Strings {
     }
 }
 JAVA_EOF
+
+# Build local third-party dependency jars (gitignored under libs/):
+# 1. isbn-utils-1.2.0-sources.jar: real Java source jar (with intra-jar CheckDigit jump).
+# 2. shelf-metrics-1.0.0.jar: bytecode-only jar (exercises javap -p fallback) when javac/jar exist.
+mkdir -p sample-java/libs
+tmp_deps=$(mktemp -d)
+trap 'rm -rf "$tmp_deps"' EXIT
+
+mkdir -p "$tmp_deps/src/org/acme/isbn"
+cat > "$tmp_deps/src/org/acme/isbn/CheckDigit.java" <<'JAVA_EOF'
+package org.acme.isbn;
+
+/** Computes and verifies ISBN check digits. */
+public final class CheckDigit {
+    private CheckDigit() {
+    }
+
+    public static boolean isValid(String digits) {
+        return digits != null && (digits.length() == 10 || digits.length() == 13);
+    }
+}
+JAVA_EOF
+
+cat > "$tmp_deps/src/org/acme/isbn/Isbn.java" <<'JAVA_EOF'
+package org.acme.isbn;
+
+import java.util.Objects;
+
+/** Parsed ISBN value from the external isbn-utils source jar. */
+public final class Isbn {
+    private final String digits;
+
+    private Isbn(String digits) {
+        this.digits = Objects.requireNonNull(digits);
+    }
+
+    public static Isbn parse(String raw) {
+        String clean = raw.replace("-", "").trim();
+        if (!CheckDigit.isValid(clean)) {
+            throw new IllegalArgumentException("invalid ISBN: " + raw);
+        }
+        return new Isbn(clean);
+    }
+
+    public String formatted() {
+        if (digits.length() == 13) {
+            return digits.substring(0, 3) + "-" + digits.substring(3);
+        }
+        return digits;
+    }
+}
+JAVA_EOF
+
+if command -v jar >/dev/null 2>&1; then
+    jar cf sample-java/libs/isbn-utils-1.2.0-sources.jar -C "$tmp_deps/src" .
+elif command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import os, sys, zipfile
+root, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+    for base, _, files in os.walk(root):
+        for f in sorted(files):
+            full = os.path.join(base, f)
+            zf.write(full, os.path.relpath(full, root))
+' "$tmp_deps/src" sample-java/libs/isbn-utils-1.2.0-sources.jar
+fi
+
+if command -v javac >/dev/null 2>&1 && command -v jar >/dev/null 2>&1; then
+    mkdir -p "$tmp_deps/metrics-src/org/acme/metrics" "$tmp_deps/metrics-classes"
+    cat > "$tmp_deps/metrics-src/org/acme/metrics/ShelfCounter.java" <<'JAVA_EOF'
+package org.acme.metrics;
+
+public class ShelfCounter {
+    private int count;
+
+    public void increment() {
+        count++;
+    }
+
+    public int total() {
+        return count;
+    }
+}
+JAVA_EOF
+    javac -d "$tmp_deps/metrics-classes" "$tmp_deps/metrics-src/org/acme/metrics/ShelfCounter.java"
+    jar cf sample-java/libs/shelf-metrics-1.0.0.jar -C "$tmp_deps/metrics-classes" .
+fi
 
 cd sample-java
 git init -q -b master

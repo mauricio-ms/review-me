@@ -72,7 +72,9 @@ enum Expect {
     One(&'static str, &'static str),
     /// The picker case: this many candidates.
     Many(usize),
-    /// No definition at all.
+    /// Resolved to an external dependency source matching `(file_suffix, snippet_contains)`.
+    External(&'static str, &'static str),
+    /// No project definition (either no result or an external dependency hit).
     Nothing,
 }
 
@@ -200,6 +202,16 @@ fn validate() {
         Case { what: "name in an import static", file: "src/com/example/service/Catalog.java",
             anchor: "import static com.example.util.Strings.shout;", token: "shout",
             expect: Expect::One("src/com/example/util/Strings.java", "public static String shout") },
+        // --- third-party dependency jars (source jar + bytecode-only javap stub) ---
+        Case { what: "dep source jar static call (Isbn.parse)", file: "src/com/example/service/Catalog.java",
+            anchor: "Isbn.parse(rawIsbn)", token: "parse",
+            expect: Expect::External("org/acme/isbn/Isbn.java", "public static Isbn parse") },
+        Case { what: "dep source jar method (isbn.formatted)", file: "src/com/example/service/Catalog.java",
+            anchor: "return isbn.formatted();", token: "formatted",
+            expect: Expect::External("org/acme/isbn/Isbn.java", "public String formatted()") },
+        Case { what: "dep bytecode jar (ShelfCounter.increment)", file: "src/com/example/service/Catalog.java",
+            anchor: "counter.increment();", token: "increment",
+            expect: Expect::External("org/acme/metrics/ShelfCounter.java", "increment()") },
         // --- the residue: these must fail honestly, not silently guess ---
         Case { what: "static import from the JDK", file: "src/com/example/service/Catalog.java",
             anchor: "requireNonNull(library)", token: "requireNonNull",
@@ -252,6 +264,20 @@ fn validate() {
             Expect::Many(n) => {
                 if defs.len() == *n { (true, format!("{} candidates", defs.len())) }
                 else { (false, format!("expected {} candidates, got {}", n, defs.len())) }
+            }
+            Expect::External(file_suffix, snippet) => {
+                if defs.len() != 1 {
+                    (false, format!("expected 1 external definition, got {} [{}]", defs.len(),
+                        defs.iter().map(|d| format!("{}:{}", d.file, d.line)).collect::<Vec<_>>().join(", ")))
+                } else {
+                    let got = &defs[0];
+                    let is_ext = got.source.as_ref().is_some_and(ProjectSource::is_external);
+                    if is_ext && got.file.ends_with(file_suffix) && got.snippet.contains(snippet) {
+                        (true, format!("external {}:{} ({})", got.file, got.line, got.source_label.as_deref().unwrap_or("dep")))
+                    } else {
+                        (false, format!("landed on {}:{} `{}` (external={is_ext})", got.file, got.line, got.snippet))
+                    }
+                }
             }
             Expect::Nothing => {
                 if defs.is_empty() {

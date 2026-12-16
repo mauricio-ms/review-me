@@ -215,8 +215,9 @@ fn jdk_major_version(jh: &Path) -> Option<u32> {
         }
     }
     let name = jh.file_name()?.to_str()?;
-    // Extract the first numeric version token (e.g. `temurin-21.0.11` -> `21`, `java-17-openjdk` -> `17`).
-    for token in name.split(|c: char| !c.is_ascii_digit() && c != '.') {
+    // Split only on real version delimiters (not letters), so random temp names like `.tmpa8xK`
+    // are never misread as Java 8.
+    for token in name.split(['-', '_', '+', ' ']) {
         if let Some(v) = parse_java_major(token) {
             return Some(v);
         }
