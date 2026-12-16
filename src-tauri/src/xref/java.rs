@@ -1285,6 +1285,170 @@ fn name_fallback(index: &JavaIndex, symbol: &SymbolRef) -> Vec<XrefResult> {
         .unwrap_or_default()
 }
 
+/// Expand a simple or qualified Java type name into candidate FQNs using `file`'s
+/// imports, package, and `java.lang.*`.
+fn external_fqn_candidates(index: &JavaIndex, file: usize, type_name: &str) -> Vec<String> {
+    if type_name.contains('.') {
+        return vec![type_name.to_string()];
+    }
+    let entry = &index.files[file];
+    let mut out = Vec::new();
+    let suffix = format!(".{type_name}");
+    for imp in &entry.imports {
+        if !imp.is_static && !imp.wildcard && imp.path.ends_with(&suffix) {
+            out.push(imp.path.clone());
+        }
+    }
+    for imp in &entry.imports {
+        if !imp.is_static && imp.wildcard {
+            out.push(format!("{}.{type_name}", imp.path));
+        }
+    }
+    if let Some(pkg) = &entry.package {
+        out.push(format!("{pkg}.{type_name}"));
+    }
+    out.push(format!("java.lang.{type_name}"));
+    out
+}
+
+/// Extract an external Java class/member query when `resolve(index, file, node)` returned `External`.
+fn external_java_query(
+    index: &JavaIndex,
+    file: usize,
+    node: Node,
+) -> Option<crate::deps::java::ExternalJavaQuery> {
+    let entry = &index.files[file];
+    let src = &entry.source;
+    let name = &src[node.byte_range()];
+
+    // 1. Inside an `import` declaration.
+    let mut cur = node;
+    while let Some(p) = cur.parent() {
+        if p.kind() == "import_declaration" {
+            let raw = src[p.byte_range()]
+                .trim()
+                .trim_start_matches("import")
+                .trim_end_matches(';')
+                .trim();
+            let (is_static, rest) = match raw.strip_prefix("static") {
+                Some(r) => (true, r.trim()),
+                None => (false, raw),
+            };
+            let path = rest.trim_end_matches(".*").trim();
+            if is_static && !rest.ends_with(".*") {
+                if let Some((owner, member)) = path.rsplit_once('.') {
+                    if member == name {
+                        return Some(crate::deps::java::ExternalJavaQuery {
+                            fqn_candidates: vec![owner.to_string()],
+                            member: Some(member.to_string()),
+                        });
+                    }
+                    return Some(crate::deps::java::ExternalJavaQuery {
+                        fqn_candidates: vec![owner.to_string()],
+                        member: None,
+                    });
+                }
+            }
+            return Some(crate::deps::java::ExternalJavaQuery {
+                fqn_candidates: vec![path.to_string()],
+                member: None,
+            });
+        }
+        cur = p;
+    }
+
+    // 2. Member call or field access on an external receiver (`list.add(...)`, `Assert.assertEquals(...)`).
+    if let Some(parent) = node.parent() {
+        let is_member = (parent.kind() == "method_invocation"
+            && parent.child_by_field_name("name").map(|n| n.id()) == Some(node.id()))
+            || (parent.kind() == "field_access"
+                && parent.child_by_field_name("field").map(|n| n.id()) == Some(node.id()));
+        if is_member {
+            if let Some(obj) = parent.child_by_field_name("object") {
+                let recv_type_name = match obj.kind() {
+                    "identifier" => {
+                        let obj_name = &src[obj.byte_range()];
+                        match resolve_at(index, file, obj, 0) {
+                            Resolution::Found(Target::Local { file: lf, byte }) => {
+                                local_declared_type(index, lf, byte)
+                            }
+                            Resolution::Found(Target::Def(id)) => {
+                                index.defs[id].declared_type.clone()
+                            }
+                            Resolution::External => Some(obj_name.to_string()),
+                            _ => None,
+                        }
+                    }
+                    "object_creation_expression" | "cast_expression" => obj
+                        .child_by_field_name("type")
+                        .and_then(|ty| base_type_name(ty, src)),
+                    "string_literal" => Some("String".to_string()),
+                    _ => None,
+                };
+                if let Some(tn) = recv_type_name {
+                    let fqn_candidates = external_fqn_candidates(index, file, &tn);
+                    if !fqn_candidates.is_empty() {
+                        return Some(crate::deps::java::ExternalJavaQuery {
+                            fqn_candidates,
+                            member: Some(name.to_string()),
+                        });
+                    }
+                }
+            } else {
+                // Bare call: check `import static` declarations.
+                let mut fqns = Vec::new();
+                let suffix = format!(".{name}");
+                for imp in &entry.imports {
+                    if imp.is_static && !imp.wildcard && imp.path.ends_with(&suffix) {
+                        if let Some((owner, _)) = imp.path.rsplit_once('.') {
+                            fqns.push(owner.to_string());
+                        }
+                    }
+                }
+                for imp in &entry.imports {
+                    if imp.is_static && imp.wildcard {
+                        fqns.push(imp.path.clone());
+                    }
+                }
+                if !fqns.is_empty() {
+                    return Some(crate::deps::java::ExternalJavaQuery {
+                        fqn_candidates: fqns,
+                        member: Some(name.to_string()),
+                    });
+                }
+            }
+        }
+    }
+
+    // 3. Static-imported bare identifier (`assertEquals`, `MAX_VALUE`).
+    let mut static_fqns = Vec::new();
+    let suffix = format!(".{name}");
+    for imp in &entry.imports {
+        if imp.is_static && !imp.wildcard && imp.path.ends_with(&suffix) {
+            if let Some((owner, _)) = imp.path.rsplit_once('.') {
+                static_fqns.push(owner.to_string());
+            }
+        }
+    }
+    if !static_fqns.is_empty() {
+        return Some(crate::deps::java::ExternalJavaQuery {
+            fqn_candidates: static_fqns,
+            member: Some(name.to_string()),
+        });
+    }
+
+    // 4. External type name (`List`, `Assert`, `String`).
+    let fqn_candidates = external_fqn_candidates(index, file, name);
+    if fqn_candidates.is_empty() {
+        None
+    } else {
+        Some(crate::deps::java::ExternalJavaQuery {
+            fqn_candidates,
+            member: None,
+        })
+    }
+}
+
 pub fn find_definition(
     repo: &Repository,
     root: &Path,
@@ -1292,6 +1456,9 @@ pub fn find_definition(
     rel_files: &[String],
     symbol: &SymbolRef,
 ) -> AppResult<Vec<XrefResult>> {
+    if let ProjectSource::External { root: ext_root, origin } = source {
+        return crate::deps::java::find_definition_in_external(repo, root, ext_root, origin, symbol);
+    }
     ensure_index(repo, root, source, rel_files)?;
     let guard = INDEX.lock().unwrap();
     let index = guard.as_ref().expect("index built");
@@ -1304,9 +1471,19 @@ pub fn find_definition(
             Resolution::Ambiguous(ids) => {
                 ids.into_iter().map(|id| def_result(index, id)).collect()
             }
-            // Known to live outside the project: a name match here would be a
-            // confident jump to the wrong place, so say nothing instead.
-            Resolution::External => Vec::new(),
+            // Known to live outside the project: try JDK `src.zip`, Maven/Gradle
+            // `-sources.jar`, and `javap -p` stubs; never fall back to project names.
+            Resolution::External => external_java_query(index, file, node)
+                .and_then(|q| {
+                    crate::deps::java::resolve_project_external(
+                        repo,
+                        root,
+                        &source.repo_revision(),
+                        &q,
+                    )
+                })
+                .map(|r| vec![r])
+                .unwrap_or_default(),
             Resolution::Unresolved => name_fallback(index, symbol),
         },
         None => name_fallback(index, symbol),
