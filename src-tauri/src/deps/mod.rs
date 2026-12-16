@@ -121,21 +121,46 @@ fn probed() -> &'static ProbedToolchain {
         }
 
         let mut java_homes = Vec::new();
-        if let Some(jh) = std::env::var_os("JAVA_HOME").map(PathBuf::from) {
-            if jh.is_dir() {
-                java_homes.push(jh);
+        let mut push_jdk = |p: PathBuf| {
+            if !p.is_dir() {
+                return;
             }
+            let canon = p.canonicalize().unwrap_or(p);
+            if !java_homes.contains(&canon) {
+                java_homes.push(canon);
+            }
+        };
+        if let Some(jh) = std::env::var_os("JAVA_HOME").map(PathBuf::from) {
+            push_jdk(jh);
         }
-        if let Ok(entries) = std::fs::read_dir("/usr/lib/jvm") {
-            let mut found: Vec<PathBuf> = entries
-                .flatten()
-                .map(|e| e.path())
-                .filter(|p| p.is_dir())
-                .collect();
-            found.sort();
-            for p in found {
-                if !java_homes.contains(&p) {
-                    java_homes.push(p);
+        // Check tool-manager and IDE JDK directories (mise, sdkman, IntelliJ, asdf, jenv).
+        let mut jdk_parent_dirs: Vec<PathBuf> = Vec::new();
+        if let Some(mise_data) = std::env::var_os("MISE_DATA_DIR").map(PathBuf::from) {
+            jdk_parent_dirs.push(mise_data.join("installs/java"));
+        }
+        if let Some(h) = home_dir() {
+            // sdkman's `current` symlink gets priority when present.
+            push_jdk(h.join(".sdkman/candidates/java/current"));
+            jdk_parent_dirs.push(h.join(".local/share/mise/installs/java"));
+            jdk_parent_dirs.push(h.join(".sdkman/candidates/java"));
+            jdk_parent_dirs.push(h.join(".jdks"));
+            jdk_parent_dirs.push(h.join(".asdf/installs/java"));
+            jdk_parent_dirs.push(h.join(".jenv/versions"));
+        }
+        jdk_parent_dirs.push(PathBuf::from("/usr/lib/jvm"));
+
+        for parent in jdk_parent_dirs {
+            if let Ok(entries) = std::fs::read_dir(&parent) {
+                let mut found: Vec<PathBuf> = entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.is_dir())
+                    .collect();
+                // Reverse sort so higher versions (e.g. 25 > 21 > 17) come first.
+                found.sort();
+                found.reverse();
+                for p in found {
+                    push_jdk(p);
                 }
             }
         }

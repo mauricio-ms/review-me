@@ -57,9 +57,11 @@
      `@types/<pkg>` fallbacks, and lazily parses target files to trace `export` /
      `export *` chains and member declarations.
    - **Java (`deps/java.rs`):** parses `pom.xml`, `build.gradle(.kts)` and `gradle.lockfile`
-     from `origin`; probes JDK `src.zip`, exact-version Maven/Gradle `-sources.jar`,
-     exact-version bytecode `.jar` via `javap -p`, then locally cached fallback versions
-     and repo `libs/*.jar`.
+     from `origin`, and detects the project's Java version (`mise.toml`, `.tool-versions`,
+     `.java-version`, `pom.xml`, `build.gradle`). Discovers JDKs across `$JAVA_HOME`,
+     `mise`, `sdkman`, `~/.jdks`, `asdf`, `jenv` and `/usr/lib/jvm`, preferring a matching
+     JDK with `lib/src.zip` before falling back to Maven/Gradle `-sources.jar`, `javap -p`,
+     cached fallback versions, and repo `libs/*.jar`.
    - **Rust (`deps/rust.rs`, `xref/rust.rs`):** parses `Cargo.lock` and `Cargo.toml` from
      `origin`; resolves crates in `$CARGO_HOME/registry/src` and `$CARGO_HOME/git/checkouts`
      and `std`/`core`/`alloc` in the Rust sysroot, following `mod` trees and `pub use`

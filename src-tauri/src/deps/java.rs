@@ -159,12 +159,33 @@ fn zip_contains(archive: &Path, entry: &str) -> bool {
     found
 }
 
+/// Common JDK modules checked via O(1) zip lookup before falling back to a full scan.
+const COMMON_JDK_MODULES: &[&str] = &[
+    "java.base",
+    "java.sql",
+    "java.logging",
+    "java.xml",
+    "java.net.http",
+    "java.desktop",
+    "java.management",
+    "java.naming",
+    "java.compiler",
+    "java.instrument",
+    "java.scripting",
+];
+
 /// Find `<entry_java>` or `<module>/<entry_java>` inside a JDK `src.zip`.
 fn find_in_jdk_src_zip(zip_path: &Path, entry_java: &str) -> Option<(String, Option<String>)> {
     let f = std::fs::File::open(zip_path).ok()?;
     let mut z = zip::ZipArchive::new(f).ok()?;
     if z.by_name(entry_java).is_ok() {
         return Some((entry_java.to_string(), None));
+    }
+    for module in COMMON_JDK_MODULES {
+        let candidate = format!("{module}/{entry_java}");
+        if z.by_name(&candidate).is_ok() {
+            return Some((candidate, Some((*module).to_string())));
+        }
     }
     let suffix = format!("/{entry_java}");
     for i in 0..z.len() {
@@ -180,16 +201,126 @@ fn find_in_jdk_src_zip(zip_path: &Path, entry_java: &str) -> Option<(String, Opt
     None
 }
 
-fn find_jdk_hit(fqn: &str, env: &DepEnv) -> Option<JavaHit> {
+/// Parse the JDK's major version from `<java_home>/release` (`JAVA_VERSION="21.0.11"`)
+/// or from its directory name (`temurin-21.0.11`, `openjdk-25.0.2`, `java-17-openjdk`).
+fn jdk_major_version(jh: &Path) -> Option<u32> {
+    if let Ok(release) = std::fs::read_to_string(jh.join("release")) {
+        for line in release.lines() {
+            if let Some(rest) = line.strip_prefix("JAVA_VERSION=") {
+                let raw = rest.trim().trim_matches('"');
+                if let Some(v) = parse_java_major(raw) {
+                    return Some(v);
+                }
+            }
+        }
+    }
+    let name = jh.file_name()?.to_str()?;
+    // Extract the first numeric version token (e.g. `temurin-21.0.11` -> `21`, `java-17-openjdk` -> `17`).
+    for token in name.split(|c: char| !c.is_ascii_digit() && c != '.') {
+        if let Some(v) = parse_java_major(token) {
+            return Some(v);
+        }
+    }
+    None
+}
+
+fn parse_java_major(raw: &str) -> Option<u32> {
+    let clean = raw.trim().trim_matches('"').trim_matches('\'');
+    let first = clean.split('.').next()?;
+    let n: u32 = first.parse().ok()?;
+    if n == 1 {
+        // Java 1.8 -> 8
+        clean.split('.').nth(1)?.parse().ok()
+    } else if (8..=99).contains(&n) {
+        Some(n)
+    } else {
+        None
+    }
+}
+
+/// Detect the project's target Java major version from `origin`'s version/build files.
+fn project_java_major(
+    repo: &Repository,
+    origin: &RepoRevision,
+    repo_root: &Path,
+) -> Option<u32> {
+    let src = origin.clone().into_project_source();
+    if let Ok(text) = revision::read_file(repo, &src, repo_root, ".java-version") {
+        if let Some(v) = text.lines().next().and_then(parse_java_major) {
+            return Some(v);
+        }
+    }
+    if let Ok(text) = revision::read_file(repo, &src, repo_root, ".tool-versions") {
+        for line in text.lines() {
+            if let Some(rest) = line.trim().strip_prefix("java ") {
+                for tok in rest.split(|c: char| !c.is_ascii_digit() && c != '.') {
+                    if let Some(v) = parse_java_major(tok) {
+                        return Some(v);
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(text) = revision::read_file(repo, &src, repo_root, "mise.toml") {
+        for line in text.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("java") {
+                if let Some((_, val)) = rest.split_once('=') {
+                    for tok in val.split(|c: char| !c.is_ascii_digit() && c != '.') {
+                        if let Some(v) = parse_java_major(tok) {
+                            return Some(v);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(pom) = revision::read_file(repo, &src, repo_root, "pom.xml") {
+        let re = Regex::new(r"<(?:java\.version|maven\.compiler\.release|maven\.compiler\.source)>([^<]+)<").ok()?;
+        if let Some(cap) = re.captures(&pom) {
+            if let Some(v) = parse_java_major(&cap[1]) {
+                return Some(v);
+            }
+        }
+    }
+    for name in ["build.gradle", "build.gradle.kts"] {
+        if let Ok(text) = revision::read_file(repo, &src, repo_root, name) {
+            let re = Regex::new(
+                r"(?:JavaLanguageVersion\.of\(\s*(\d+)\s*\)|sourceCompatibility\s*=\s*['\x22]?(?:JavaVersion\.VERSION_)?([0-9_.]+))",
+            )
+            .ok()?;
+            if let Some(cap) = re.captures(&text) {
+                let raw = cap.get(1).or_else(|| cap.get(2))?.as_str().replace('_', ".");
+                if let Some(v) = parse_java_major(&raw) {
+                    return Some(v);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn find_jdk_hit(fqn: &str, target_major: Option<u32>, env: &DepEnv) -> Option<JavaHit> {
     let entry_java = fqn_to_java_rel(fqn);
-    for jh in &env.java_homes {
+    // Prefer a JDK whose major version matches the project's declared Java version,
+    // while still checking every discovered JDK for `src.zip` before falling back to `javap`.
+    let mut ordered: Vec<&PathBuf> = env.java_homes.iter().collect();
+    if let Some(want) = target_major {
+        ordered.sort_by_key(|jh| if jdk_major_version(jh) == Some(want) { 0 } else { 1 });
+    }
+
+    for jh in &ordered {
         for rel_zip in ["lib/src.zip", "src.zip"] {
             let zp = jh.join(rel_zip);
             if zp.is_file() {
                 if let Some((entry, module)) = find_in_jdk_src_zip(&zp, &entry_java) {
+                    let prefix = match jdk_major_version(jh) {
+                        Some(v) => format!("jdk {v}"),
+                        None => "jdk".to_string(),
+                    };
                     let label = match module {
-                        Some(m) => format!("jdk: {m}"),
-                        None => "jdk: standard".to_string(),
+                        Some(m) => format!("{prefix}: {m}"),
+                        None => format!("{prefix}: standard"),
                     };
                     return Some(JavaHit {
                         root: ExternalRoot::Archive {
@@ -203,8 +334,8 @@ fn find_jdk_hit(fqn: &str, env: &DepEnv) -> Option<JavaHit> {
             }
         }
     }
-    // Fallback to `javap -p` via `$JAVA_HOME/jmods/java.base.jmod` if present.
-    for jh in &env.java_homes {
+    // Fallback to `javap -p` via `$JAVA_HOME/jmods/java.base.jmod` if no JDK has `src.zip`.
+    for jh in &ordered {
         let jmod = jh.join("jmods/java.base.jmod");
         if jmod.is_file() {
             let root = ExternalRoot::Javap {
@@ -399,11 +530,12 @@ fn find_in_repo_libs(fqn: &str, env: &DepEnv) -> Option<JavaHit> {
 fn locate_java_artifact(
     fqn: &str,
     declared: &[JavaDep],
+    target_major: Option<u32>,
     is_commit: bool,
     env: &DepEnv,
 ) -> Option<JavaHit> {
     if is_jdk_fqn(fqn) {
-        if let Some(hit) = find_jdk_hit(fqn, env) {
+        if let Some(hit) = find_jdk_hit(fqn, target_major, env) {
             return Some(hit);
         }
     }
@@ -448,7 +580,7 @@ fn locate_java_artifact(
 
     // 4. Last chance: JDK lookup even for non-standard prefixes (e.g. `org.ietf.*`).
     if !is_jdk_fqn(fqn) {
-        if let Some(hit) = find_jdk_hit(fqn, env) {
+        if let Some(hit) = find_jdk_hit(fqn, target_major, env) {
             return Some(hit);
         }
     }
@@ -584,10 +716,11 @@ pub fn resolve_project_external_with_env(
     env: &DepEnv,
 ) -> Option<XrefResult> {
     let declared = declared_java_deps(repo, origin, repo_root);
+    let target_major = project_java_major(repo, origin, repo_root);
     let is_commit = matches!(origin, RepoRevision::Commit { .. });
 
     for fqn in &query.fqn_candidates {
-        let Some(hit) = locate_java_artifact(fqn, &declared, is_commit, env) else {
+        let Some(hit) = locate_java_artifact(fqn, &declared, target_major, is_commit, env) else {
             continue;
         };
         let Ok(content) = deps::read_external_text_with_env(&hit.root, &hit.rel, None, env) else {
@@ -942,5 +1075,59 @@ mod tests {
         assert_eq!(h_defs.len(), 1);
         assert_eq!(h_defs[0].file, "com/acme/Helper.java");
         assert_eq!(h_defs[0].line, 2);
+    }
+
+    #[test]
+    fn prefers_project_java_version_and_src_zip_over_sourceless_jdk() {
+        let f = TestRepo::new();
+        f.write("mise.toml", "[tools]\njava = \"temurin-21.0.11\"\n");
+
+        let jdks = tempfile::tempdir().unwrap();
+        let jdk_no_src = jdks.path().join("java-27-openjdk");
+        let jdk_25 = jdks.path().join("openjdk-25.0.2");
+        let jdk_21 = jdks.path().join("temurin-21.0.11");
+        std::fs::create_dir_all(jdk_no_src.join("jmods")).unwrap();
+        std::fs::write(jdk_no_src.join("jmods/java.base.jmod"), b"fake").unwrap();
+
+        make_jar(
+            &jdk_25.join("lib/src.zip"),
+            &[(
+                "java.base/java/lang/String.java",
+                b"package java.lang;\npublic final class String { /* 25 */ }\n",
+            )],
+        );
+        make_jar(
+            &jdk_21.join("lib/src.zip"),
+            &[(
+                "java.base/java/lang/String.java",
+                b"package java.lang;\npublic final class String { /* 21 */ }\n",
+            )],
+        );
+
+        let mut env = DepEnv::empty_for_test(f.path());
+        // Sourceless JDK first, then 25, then 21.
+        env.java_homes = vec![jdk_no_src, jdk_25, jdk_21];
+
+        let hit = resolve_project_external_with_env(
+            &f.repo,
+            f.path(),
+            &RepoRevision::Worktree,
+            &ExternalJavaQuery {
+                fqn_candidates: vec!["java.lang.String".into()],
+                member: None,
+            },
+            &env,
+        )
+        .unwrap();
+        assert_eq!(hit.file, "java.base/java/lang/String.java");
+        assert_eq!(hit.source_label.as_deref(), Some("jdk 21: java.base"));
+        assert!(hit.snippet.contains("/* 21 */"));
+        assert!(matches!(
+            hit.source,
+            Some(ProjectSource::External {
+                root: ExternalRoot::Archive { .. },
+                ..
+            })
+        ));
     }
 }
