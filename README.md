@@ -49,8 +49,8 @@ Markdown with the code they refer to, ready to hand back to the agent.
   are exported to `.review-me/notes/` with excerpts of the code, and one command bundles
   a branch's notes into a single file. Resolve them once the fixes are in.
 - **The change in context.** Browse the whole project at the revision under review, with
-  deleted lines shown inline and images shown as pictures, before and after the change. Go to definition and find references in Java, JavaScript
-  and TypeScript (including Vue, Svelte, Astro and Angular templates), jump between a
+  deleted lines shown inline and images shown as pictures, before and after the change. Go to definition (including installed library/dependency code) and find references in Java, JavaScript
+  and TypeScript (including Vue, Svelte, Astro and Angular templates), Rust, Go and Python, jump between a
   test and the code it tests, find files by fuzzy name, and search the repository.
 - **Commit only what you've reviewed.** For uncommitted changes, one key stages exactly
   the reviewed hunks and commits them.

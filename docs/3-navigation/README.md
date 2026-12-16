@@ -48,8 +48,9 @@ everything back.
 | [fuzzy-finder.md](fuzzy-finder.md) | `C-x C-f`: changed files first |
 | [repository-search.md](repository-search.md) | `C-x p g`: literal text across the revision |
 | [search.md](search.md) | `C-s` Swiper, `n` / `N`, Vim's `/`, `:noh`, the log's commit search |
-| [cross-references.md](cross-references.md) | `M-.`, `M-?`, the four answers, Java |
+| [cross-references.md](cross-references.md) | `M-.`, `M-?`, the four answers, Java, Rust, Go, Python |
 | [cross-references-javascript.md](cross-references-javascript.md) | imports, aliases, components, Angular, stylesheets, `M-x xref-audit` |
+| [dependency-navigation.md](dependency-navigation.md) | `M-.` into installed libraries (`node_modules`, jars/`javap`, Cargo, Go, Python) |
 | [test-and-code.md](test-and-code.md) | `C-x 4 t`: test ↔ code by naming convention |
 | [jump-history.md](jump-history.md) | `M-,` / `C-M-,` |
 | [yanking.md](yanking.md) | `y` to the system clipboard in the diff and the viewer |
@@ -57,9 +58,9 @@ everything back.
 ## Tests
 
 `test:keyboard` (dispatch, sequences, Vim coexistence), `test:focus` (where the keyboard
-goes), `test:navigation` (windows, buffers, jump history), `test:search`, `test:grep`, `test:previews` and `test:yank` in the
-frontend; `fuzzy.rs`, `grep/tests.rs`, `preview.rs`, `counterpart.rs`, `xref/java.rs` and
-`xref/js/tests.rs` in the backend. See [testing](../5-development/testing.md).
+goes), `test:navigation` (windows, buffers, jump history), `test:search`, `test:grep`, `test:previews`, `test:dependencies` and `test:yank` in the
+frontend; `fuzzy.rs`, `grep/tests.rs`, `preview.rs`, `counterpart.rs`, `deps/`, `xref/java.rs`, `xref/js/tests.rs`, `xref/rust.rs`, `xref/go.rs` and
+`xref/python.rs` in the backend. See [testing](../5-development/testing.md).
 
 ## See also
 

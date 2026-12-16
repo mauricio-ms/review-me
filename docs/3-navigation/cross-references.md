@@ -1,10 +1,11 @@
 # Cross-references
 
 > `M-.` goes to a definition and `M-?` finds the references, as Emacs's xref does. This
-> works in Java, JavaScript and TypeScript, single-file components and stylesheets, in
-> the revision under review. Resolution follows types, imports and scopes, so `M-.`
-> usually jumps straight to the answer. When it can't decide, it says so instead of
-> guessing.
+> works in Java, JavaScript and TypeScript (including single-file components and
+> stylesheets), Rust, Go and Python, in the revision under review — and `M-.` also steps
+> into installed [library/dependency code](dependency-navigation.md). Resolution follows
+> types, imports and scopes, so `M-.` usually jumps straight to the answer. When it can't
+> decide, it says so instead of guessing.
 
 ## What happens
 
@@ -16,10 +17,11 @@
   you go there. If several are possible (a `var` receiver, a generic element type, a
   class extending one in a jar), a picker titled "3 candidates for `save`" lists them,
   with [previews](picker-previews.md).
-- **Nothing for what isn't ours.** `books.add(..)` on a `java.util.List`, `System.out`,
-  or a static import from JUnit resolve outside the project, so `M-.` says
-  "no definition for add". It doesn't jump to some unrelated `add` that happens to be in
-  this repository.
+- **External symbols go to libraries, never random repo matches.** `books.add(..)` on a
+  `java.util.List`, `import { create } from 'zustand'`, or `serde::Serialize` resolve
+  outside the project: `M-.` opens the installed [dependency code](dependency-navigation.md)
+  when available locally, and says "no definition for …" otherwise. It never falls back to
+  some unrelated same-named symbol in this repository.
 - **`M-?`** (`M-x references`) lists every use: "references: save (12)". When some
   can't be proved, the title says "(9 confirmed, 3 unconfirmed)" and the unproven ones
   are listed in a separate **unconfirmed — same name, couldn't be proven** group. Uses
@@ -40,8 +42,9 @@
 ## How it works
 
 1. **One contract, one resolver per language.** `xref/mod.rs` dispatches by extension
-   (`Lang::of`): `.java` to `java.rs`, and scripts, components and stylesheets to `js/`
-   (see [JavaScript and TypeScript](cross-references-javascript.md)). Every resolver
+   (`Lang::of`): `.java` to `java.rs`, scripts/components/stylesheets to `js/`
+   (see [JavaScript and TypeScript](cross-references-javascript.md)), `.rs` to `rust.rs`,
+   `.go` to `go.rs`, and `.py`/`.pyi` to `python.rs`. Every resolver
    answers `resolve(index, file, node)` with one of:
    - `Found(target)`: one declaration, or a local, identified by its byte offset.
    - `Ambiguous(ids)`: several candidates, none provably right. This is what shows a

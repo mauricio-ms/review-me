@@ -100,7 +100,8 @@ symbol index per language in a global `Mutex`.
 - `repo.rs` open/validate, `RepoInfo` (incl. `review_branch_ref`, the branch the UI starts reviewing). `project_discovery.rs` Projectile-style git repo/worktree scanner (stops at first `.git`, skips hidden/noise dirs and symlink cycles) + nucleo fuzzy ranking. `repo_library.rs` `repo-library.json` persistence for recent repos, search roots (`searchPaths`), cached `discovered` projects, and `ignoredPaths`. `branches.rs` local/remote ref discovery + `resolve()` → (base tip, target tip, merge base).
 - `commits.rs` `list(repo, ref, skip, limit)` → a newest-first page of `CommitInfo`s, each with its ref `Decoration`s (filled by `list` only), and `resolve(repo, rev)` → (oid, **first** parent oid, info, full message). Any revision resolves (full oid, abbreviation, `HEAD~2`), but only full oids may reach a `DiffSpec`/`ReviewScope`.
 - `diff.rs` `compute(repo, &DiffSpec)` → `DiffSummary { comparison, files }` (`ChangedFile`/`Hunk`/`DiffLine`). See "Comparisons" below.
-- `revision.rs` `ProjectSource` (worktree | commit) and tree-backed content/listing/file-list reads, including `read_image`'s bounded raw bytes.
+- `revision.rs` `ProjectSource` (worktree | commit | external dependency `ExternalRoot::Dir`/`Archive`/`Javap` with `origin: RepoRevision`) and tree-backed content/listing/file-list reads, including `read_image`'s bounded raw bytes.
+- `deps/` safe external dependency access and go-to-definition (`mod.rs` `DepEnv` root allow-list, zip reader, `javap -p` signature runner + cache, `format_dep_label`; `js.rs`, `java.rs`, `rust.rs`, `go.rs`, `python.rs`). Exact-version lookup against `origin`'s lockfile/manifest first, with clearly labeled local fallback in branch/commit reviews.
 - `preview.rs` bounded text reads for picker previews (2 MiB, regular files only,
   UTF-8 without NUL bytes); `read_preview` runs on a blocking worker and never writes.
 - `grep.rs` literal smart-case search over `ProjectSource`, bounded text reads and
@@ -115,9 +116,10 @@ symbol index per language in a global `Mutex`.
   `*.min.js`, `*.snap`, `__generated__/`…), then a header that says so. Only a label — the
   diff row says `generated`, and `M-x ignore-generated` ignores the ones still open.
 - `notes.rs` the Markdown export of review notes (see "Notes" below). `review_dir.rs` owns `.review-me/`: every write goes through `ensure`, which also adds it to `.git/info/exclude`.
-- `xref/` cross-references: `mod.rs` holds the shared contract and dispatches by extension
-  (`xref_extensions` tells the viewer which) to `java.rs` (with `queries.rs`) and `js/`
-  (JavaScript, TypeScript, single-file components).
+- `xref/` cross-references: `mod.rs` holds the shared contract (`XrefResult` carries optional `source`/`source_label` for external dependency targets) and dispatches by extension
+  (`xref_extensions` tells the viewer which) to `java.rs` (with `queries.rs`), `js/`
+  (JavaScript, TypeScript, single-file components), `rust.rs`, `go.rs`, and `python.rs`.
+  `External` hits route `find_definition` into `deps/` while `find_references` keeps dropping them. External dependency buffers are read-only (no diff marks/flags, refused by review/reveal/references/counterpart commands, ignored by tree follow-mode and `Frame`'s project-source sync, and reconciled by `origin`).
 - `window.rs` builds the main window in `setup` (`tauri.conf.json` has it `"create": false`) so decorations can follow the desktop: off on tiling compositors, on elsewhere, `REVIEW_ME_DECORATIONS` overrides.
 
 **Frontend (`src/`)** — Emacs's model: a **frame** (`AppShell`'s `Frame`) holds the
@@ -1059,6 +1061,7 @@ instrumentation), `test:algorithms`, `test:navigation`, `test:loading`, `test:ke
 `test:grep` (bottom search picker, scopes, dismissal, project navigation and cancellation),
 `test:previews` (grep/xref/buffer candidates, focus, adoption, restoration and stale reads),
 `test:images` (pictures, before/after, failures, stale old-side reads, keys, SVG toggle),
+`test:dependencies` (external dependency buffers, previews, read-only guards, tree isolation, uniquify, origin reconciliation),
 `test:jsdoc` (documentation highlighting), `test:markdown` (layout and
 navigation), and `test:resolve` (flag selection, confirmation and resolution).
 

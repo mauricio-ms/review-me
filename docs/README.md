@@ -81,8 +81,9 @@ mode.
 | [The file finder](3-navigation/fuzzy-finder.md) | `C-x C-f`: changed files first |
 | [Repository search](3-navigation/repository-search.md) | `C-x p g`: literal text across the revision |
 | [Search](3-navigation/search.md) | `C-s` Swiper, `n` / `N`, Vim's `/`, `:noh` |
-| [Cross-references](3-navigation/cross-references.md) | `M-.`, `M-?`, the four answers, Java |
+| [Cross-references](3-navigation/cross-references.md) | `M-.`, `M-?`, the four answers, Java, Rust, Go, Python |
 | [Cross-references in JavaScript and TypeScript](3-navigation/cross-references-javascript.md) | imports, aliases, components, Angular, stylesheets, `M-x xref-audit` |
+| [Dependency navigation](3-navigation/dependency-navigation.md) | `M-.` into `node_modules`, source jars / `javap`, Cargo, Go modules, Python packages |
 | [Test and code](3-navigation/test-and-code.md) | `C-x 4 t` by naming convention |
 | [Jump history](3-navigation/jump-history.md) | `M-,` / `C-M-,` |
 | [Yanking](3-navigation/yanking.md) | `y` to the system clipboard |
@@ -128,7 +129,7 @@ mode.
 | Pickers and previews | `src/components/NeoPicker.tsx`, `src/lib/picker-preview.ts`, `src-tauri/src/preview.rs` |
 | Finding files and text | `src/components/FuzzyFinderHost.tsx`, `src-tauri/src/fuzzy.rs`, `src/lib/grep.ts`, `src-tauri/src/grep.rs` |
 | Search | `src/lib/swiper.ts`, `src/editor/swiper.ts`, `src/lib/swiper-list.ts`, `src/state/search.ts` |
-| Cross-references | `src/lib/xref.ts`, `src-tauri/src/xref/` (`java.rs`, `js/`) |
+| Cross-references & dependency navigation | `src/lib/xref.ts`, `src-tauri/src/xref/` (`java.rs`, `js/`, `rust.rs`, `go.rs`, `python.rs`), `src-tauri/src/deps/` |
 | Test ↔ code, jump history, yanking | `src-tauri/src/counterpart.rs`, `src/state/history.ts`, `src/lib/jumps.ts`, `src/lib/clipboard.ts`, `src/editor/yank.ts` |
 | Start screen and projects | `src/components/StartupDashboard.tsx`, `src/components/OpenRepoHost.tsx`, `src/components/RecentReposHost.tsx`, `src-tauri/src/project_discovery.rs`, `src-tauri/src/repo_library.rs` |
 | Look and window | `src/styles.css`, `src/lib/text-scale.ts`, `src/components/PathLabel.tsx`, `src-tauri/src/window.rs` |
@@ -150,7 +151,7 @@ mode.
    commands.rs (thin, stateless: opens the repo per call)
      ├─ repo · branches · commits · diff · revision · tree · fuzzy · grep · preview
      ├─ tags · coverage · whole_commit · review_commit · notes · generated · counterpart
-     ├─ xref (java, js) ─ per-language index cached in a global Mutex
+     ├─ xref (java, js, rust, go, python) + deps ─ per-language index & external library navigation
      └─ project_discovery · repo_library · fs_browse · window
                  │
    the reviewed repository (read; .review-me/ written, excluded locally)

@@ -254,9 +254,24 @@ fn validate() {
                 else { (false, format!("expected {} candidates, got {}", n, defs.len())) }
             }
             Expect::Nothing => {
-                if defs.is_empty() { (true, "no definition".to_string()) }
-                else {
-                    (false, format!("expected none, got {} [{}]", defs.len(),
+                if defs.is_empty() {
+                    (true, "no definition".to_string())
+                } else if defs
+                    .iter()
+                    .all(|d| d.source.as_ref().is_some_and(ProjectSource::is_external))
+                {
+                    (
+                        true,
+                        format!(
+                            "external [{}]",
+                            defs.iter()
+                                .map(|d| format!("{}:{}", d.file, d.line))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ),
+                    )
+                } else {
+                    (false, format!("expected external or none, got {} [{}]", defs.len(),
                         defs.iter().map(|d| format!("{}:{}", d.file, d.line)).collect::<Vec<_>>().join(", ")))
                 }
             }
