@@ -1,5 +1,6 @@
 import { useFilesStore, newFileBufferId, type FileBuffer } from "../src/state/files";
 import { useHistoryStore } from "../src/state/history";
+import { resetBracketRepeat } from "../src/lib/bracket-repeat";
 import { resetGrep } from "../src/lib/grep";
 import { useLogStore } from "../src/state/log";
 import { useMinibufferStore } from "../src/state/minibuffer";
@@ -61,6 +62,7 @@ export function openFile(path = "a.ts", source: ProjectSource = { kind: "worktre
 export function resetState() {
   useSearchStore.setState(useSearchStore.getInitialState());
   resetGrep();
+  resetBracketRepeat();
   const request = useMinibufferStore.getState().request;
   if (request?.kind === "confirm") request.onAnswer(false);
   useMinibufferStore.getState().close();

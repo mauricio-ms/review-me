@@ -7,6 +7,7 @@ import type { ChangedFile, Comparison, Hunk } from "../types/diff";
 import { isExternalSource, sameSource, type ProjectSource } from "../types/repo";
 import type { AnchorSide, FlagTag } from "../types/tags";
 import { currentFile } from "./buffers";
+import { rememberProjectBracket } from "./bracket-repeat";
 import { changedFileOrder } from "./changed-tree";
 import { fileTarget, firstToReview, hunkTarget } from "./coverage";
 import type { DiffTarget } from "./diff-view";
@@ -147,6 +148,7 @@ function unitLine(file: ChangedFile, unit: Hunk | "file"): number | undefined {
  * the file opens.
  */
 export function gotoFileToReview(step: 1 | -1, count = 1): void {
+  rememberProjectBracket("to-review");
   const inTree = useWindowStore.getState().treeFocused;
   const from = inTree ? useProjectStore.getState().treeCursor : (currentFile()?.path ?? null);
   const { order, open } = filesToReview();

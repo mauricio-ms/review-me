@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
+import { lastViewerBracket } from "../lib/bracket-repeat";
 import { quitFile } from "../lib/buffers";
 import {
   fitScale,
@@ -200,6 +201,21 @@ export default function ImageView({
   const svg = isSvgPath(buffer.path);
   const noText = () =>
     flash(svg ? "An image has no lines for that — C-c C-c shows its source" : "An image has no lines for that");
+  const repeatBracket = (step: 1 | -1) => {
+    switch (lastViewerBracket()) {
+      case "file":
+        gotoChangedFile(step);
+        return;
+      case "to-review":
+        gotoFileToReview(step);
+        return;
+      case "change":
+        noText();
+        return;
+      default:
+        return;
+    }
+  };
   const handlers: Record<ViewerAction, KeyHandler> = {
     "search-next": noText,
     "search-prev": noText,
@@ -210,6 +226,8 @@ export default function ImageView({
     "prev-file": () => gotoChangedFile(-1),
     "next-to-review": () => gotoFileToReview(1),
     "prev-to-review": () => gotoFileToReview(-1),
+    "repeat-next": () => repeatBracket(1),
+    "repeat-prev": () => repeatBracket(-1),
     review: () => void reviewHere(),
     flag: () => void flagFile(buffer.path),
     resolve: () => void resolveHere(false),

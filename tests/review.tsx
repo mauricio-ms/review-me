@@ -306,4 +306,92 @@ test("whole-file batches stop sending writes after their comparison changes", as
   equal(useTagsStore.getState().reviewed, []);
 });
 
+test("^ climbs to the enclosing file or section in the diff buffer, letting ^ r review the whole file", async () => {
+  const twoHunks = file({
+    path: "a.ts",
+    hunks: [
+      hunk({ id: "h1" }),
+      hunk({ id: "h2", header: "@@ -10,2 +10,3 @@", oldStart: 10, oldLines: 2, newStart: 10, newLines: 3, lines: [line("context", 10, 10), line("added", null, 11, "more"), line("context", 11, 12)] }),
+    ],
+  });
+  repoFixture(commitSpec(), summary(commit(), [twoHunks]));
+  saved = tags({ flags: [tag({ file: "", startLine: 0, endLine: 0, kind: "commit", side: "commit", scope: { kind: "commit", oid: OID } }, { id: "cn", note: "Commit note" })] });
+  useTagsStore.getState().setStore(saved);
+  await mount();
+  const selectedKind = () => document.querySelector<HTMLElement>(".diff-row.is-selected")?.dataset.rowKind;
+  const selectedKey = () => document.querySelector<HTMLElement>(".diff-row.is-selected")?.dataset.rowKey;
+
+  // From a commit note, ^ climbs to the commit header.
+  await click(".diff-note-row.is-commit-note");
+  equal(selectedKind(), "commitNote");
+  key("^");
+  await waitFor(() => selectedKind() === "commit");
+
+  // From a diff line, ^ jumps straight to the file header; a second ^ climbs to the section header.
+  await click(".diff-line-row", 4);
+  equal(selectedKind(), "line");
+  key("^");
+  await waitFor(() => selectedKind() === "file");
+  equal(selectedKey(), "f:toReview:a.ts");
+  key("^");
+  await waitFor(() => selectedKind() === "section");
+  // On a top-level section header, ^ stays put.
+  key("^");
+  equal(selectedKind(), "section");
+
+  // Counted 2^ climbs two levels (line -> file -> section).
+  await click(".diff-line-row", 4);
+  equal(selectedKind(), "line");
+  key("2"); key("^");
+  await waitFor(() => selectedKind() === "section");
+
+  // Practical workflow: from inside a hunk's lines, ^ r marks every hunk of the file reviewed.
+  await click(".diff-line-row", 4);
+  key("^");
+  await waitFor(() => selectedKind() === "file");
+  key("r");
+  await waitFor(() => useTagsStore.getState().reviewed.length === 2);
+});
+
+test("; and , repeat the last ] / [ jump forward and backward in the diff buffer", async () => {
+  const a = file({
+    path: "a.ts",
+    hunks: [
+      hunk({ id: "h1" }),
+      hunk({ id: "h2", header: "@@ -10,2 +10,3 @@", oldStart: 10, oldLines: 2, newStart: 10, newLines: 3, lines: [line("added", null, 11, "x")] }),
+    ],
+  });
+  const b = file({ path: "b.ts", hunks: [hunk({ id: "h3" })] });
+  const c = file({ path: "c.ts", hunks: [hunk({ id: "h4" })] });
+  repoFixture(undefined, summary(undefined, [a, b, c]));
+  saved = tags({ reviewed: [tag({ file: "c.ts", startLine: 1, endLine: 3 })] });
+  useTagsStore.getState().setStore(saved);
+  useRepoStore.getState().setExpanded(new Set(["a.ts", "b.ts", "c.ts"]));
+  parent = document.body.appendChild(document.createElement("div")); parent.className = "fixture";
+  root = createRoot(parent); root.render(<><DiffBuffer /><Minibuffer /><NoteEditorHost /></>);
+  await waitFor(() => document.querySelector(".diff-buffer"));
+  document.querySelector<HTMLElement>(".diff-buffer")!.focus();
+  const selectedKey = () => document.querySelector<HTMLElement>(".diff-row.is-selected")?.dataset.rowKey;
+
+  // Before any bracket jump, ; and , do nothing.
+  equal(selectedKey(), "s:toReview");
+  key(";"); equal(selectedKey(), "s:toReview");
+  key(","); equal(selectedKey(), "s:toReview");
+
+  // ] h then ; / , steps through hunks (including counts).
+  key("]"); key("h"); await waitFor(() => selectedKey() === "h:toReview:h1");
+  key(";"); await waitFor(() => selectedKey() === "h:toReview:h2");
+  key(";"); await waitFor(() => selectedKey() === "h:toReview:h3");
+  key("2"); key(","); await waitFor(() => selectedKey() === "h:toReview:h1");
+
+  // Switching to ] f makes ; / , step through files.
+  key("]"); key("f"); await waitFor(() => selectedKey() === "f:toReview:b.ts");
+  key(";"); await waitFor(() => selectedKey() === "f:reviewed:c.ts");
+  key(","); await waitFor(() => selectedKey() === "f:toReview:b.ts");
+
+  // Switching to ] s makes ; / , step through sections.
+  key("]"); key("s"); await waitFor(() => selectedKey() === "s:reviewed");
+  key(","); await waitFor(() => selectedKey() === "s:toReview");
+});
+
 void run();

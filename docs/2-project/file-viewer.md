@@ -44,6 +44,7 @@
 | `] c` / `[ c` | Next / previous change in the file (Vim count: `3]c`) |
 | `] f` / `[ f` | Next / previous changed file, at its first change |
 | `] u` / `[ u` | Next / previous file still to review, at what's left in it (wraps) |
+| `;` / `,` | Repeat the last `]` / `[` jump forward / backward (or Vim's `f` / `t` search) |
 | `r` | Mark this file reviewed |
 | `!` | Flag the selected lines, or the cursor's |
 | `u` | Unmark the selected lines, else the whole file (asks before deleting a note) |
@@ -78,9 +79,12 @@
    `gotoChangedFile` walks `changedFileOrder` (the changed tree's order), opening each at
    `firstChange`, images included, other binary files skipped. `] u` is
    [`gotoFileToReview`](file-tree.md).
-6. **Vim-native keys.** `] c`, `] f`, `] u`, `r`, `!`, `u`, `x` and `q` are mapped as Vim
-   commands (`vim-nav.ts`), not CodeMirror keys, so a sequence Vim also uses (`]]`, `[(`)
-   still reaches Vim whole, and Vim's count applies.
+6. **Vim-native keys.** `] c`, `] f`, `] u`, `;`, `,`, `r`, `!`, `u`, `x` and `q` are
+   mapped as Vim commands (`vim-nav.ts`), not CodeMirror keys, so a sequence Vim also uses
+   (`]]`, `[(`) still reaches Vim whole, and Vim's count applies. `;` and `,` repeat the
+   last `]` / `[` motion (`bracket-repeat.ts`) across `j`/`k` and file switches, and hand
+   control back to Vim's `f` / `F` / `t` / `T` character search as soon as one runs in the
+   viewer (modal editors, visual mode and operator-pending motions stay pure Vim).
 7. **The ruler** (`overview-ruler.ts`) reads `markedBlocks` and `flaggedLines` and places
    them through CodeMirror's height map, so wrapped lines and removed-line widgets are
    counted.
@@ -95,7 +99,8 @@
 | The viewer | [`src/components/FileView.tsx:100`](../../src/components/FileView.tsx#L100) | `FileView`, `BASIC_SETUP`, `trackPosition` |
 | Which change a buffer shows | [`src/lib/project-diff.ts:107`](../../src/lib/project-diff.ts#L107) | `changeForFile`, `deletionForFile` |
 | Change blocks | [`src/lib/project-diff.ts:17`](../../src/lib/project-diff.ts#L17) | `ChangeBlock`, `changeBlocks`, `blockStart`, `firstChange` |
-| `] c` and `] f` | [`src/lib/project-diff.ts:191`](../../src/lib/project-diff.ts#L191) | `gotoChange`, `gotoChangedFile` |
+| `] c` and `] f` | [`src/lib/project-diff.ts:192`](../../src/lib/project-diff.ts#L192) | `gotoChange`, `gotoChangedFile` |
+| `;` / `,` bracket repeat | [`src/lib/bracket-repeat.ts:1`](../../src/lib/bracket-repeat.ts#L1) | `rememberProjectBracket`, `lastViewerBracket`, `hookVimCharSearch` |
 | Marks and removed lines | [`src/editor/diff-marks.ts:119`](../../src/editor/diff-marks.ts#L119) | `buildMarks`, `setDiffMarks`, `setDeletedFile`, `markedBlocks`, `shownChangeLines` |
 | Flag tints | [`src/editor/flag-decorations.ts:9`](../../src/editor/flag-decorations.ts#L9) | `flagDecorations`, `setFlagLines`, `flaggedLines` |
 | The ruler | [`src/editor/overview-ruler.ts:211`](../../src/editor/overview-ruler.ts#L211) | `overviewRuler` |
@@ -164,6 +169,10 @@ useEffect(() => {
 - `tests/previews.tsx`: a file opened from the diff while still being read shows its first
   change; reading an open file again keeps the reader's line on screen.
 - `tests/jsdoc.ts`: flags, word diffs, Swiper and Vim navigation coexist with documentation marks.
+- `tests/keyboard.ts`: viewer `;` / `,` repeat `] c` / `] u` across `j` / `k` and file
+  switches, hand back to Vim's `f` / `t` (including `f:`), and stay isolated from modal
+  editors.
+- `tests/images.tsx`: `;` repeats `] f` from an image view.
 - `src-tauri/src/xref/java.rs`: `occurrences_keep_the_field_apart_from_a_same_named_local`,
   `occurrences_count_columns_in_utf16`, `occurrences_answer_only_for_what_is_indexed`;
   `src-tauri/src/xref/js/tests.rs`: `occurrences_keep_a_field_apart_from_a_same_named_local`.

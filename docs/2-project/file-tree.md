@@ -52,6 +52,7 @@
 | `h`, `<left>` | Close the folder, or go to its parent |
 | `TAB` | Fold or unfold the folder |
 | `] u` / `[ u` | Next / previous file still to review |
+| `;` / `,` | Repeat the last `]` / `[` jump forward / backward |
 | `r` · `f` · `i` · `u` | Review · flag · ignore · unmark the file ([marks](../1-reviewing/marks.md)) |
 | `x` | [Resolve](../1-reviewing/resolving-flags.md) the file's flags (asks first) |
 | `n` / `N` | Next / previous [search](../3-navigation/search.md) match in the tree |
@@ -101,7 +102,8 @@
 | Previews | [`src/lib/project.ts:375`](../../src/lib/project.ts#L375) | `previewFile`, `openPreview` |
 | Following the selected window | [`src/lib/project.ts:352`](../../src/lib/project.ts#L352) | the `useWindowStore.subscribe` follow mode |
 | Width and hiding | [`src/lib/project.ts:118`](../../src/lib/project.ts#L118) | `resizeTree`, `toggleTree`, `TREE_STEP_PX`, `VIEWER_MIN_PX` |
-| `] u` / `[ u` | [`src/lib/project-review.ts:144`](../../src/lib/project-review.ts#L144) | `gotoFileToReview`, `filesToReview` |
+| `] u` / `[ u` | [`src/lib/project-review.ts:150`](../../src/lib/project-review.ts#L150) | `gotoFileToReview`, `filesToReview` |
+| `;` / `,` repeat | [`src/lib/bracket-repeat.ts:1`](../../src/lib/bracket-repeat.ts#L1) | `lastTreeBracket` |
 
 ## Code
 
@@ -169,6 +171,8 @@ useWindowStore.subscribe((ws) => {
   another window is selected; window cycling includes the tree; the tree lets go of the
   keyboard when project mode ends under it and takes it only while on screen; `C-x C-j`
   reveals the file even when the frame was taken beside it.
+- `tests/keyboard.ts`: `;` / `,` repeat `] u` in the tree and keep its repeat after a
+  viewer `] c`.
 - `tests/focus.tsx`: the tree takes the keyboard back after an `M-x` command with nothing
   to do; `C-x 0` from the tree leaves the keyboard with the window that remains.
 - `src-tauri/src/tree.rs`: `compacts_single_folder_chains`, `compacts_a_committed_tree_too`,

@@ -17,6 +17,11 @@ import {
   sectionForHunk,
   type ReviewSection,
 } from "../lib/coverage";
+import {
+  lastDiffBracket,
+  rememberDiffBracket,
+  type DiffBracketMotion,
+} from "../lib/bracket-repeat";
 import type { ShowOptions } from "../lib/buffers";
 import { yankText } from "../lib/clipboard";
 import { setDiffMover, setDiffTargetSource } from "../lib/diff-view";
@@ -1189,13 +1194,47 @@ export default function DiffBuffer() {
     openFileFromDiff(file.path, side, first ?? scope?.lo ?? 1, options);
   };
 
-  const jumpTo = (predicate: (r: Row) => boolean, dir: 1 | -1) => {
+  const jumpTo = (predicate: (r: Row) => boolean, dir: 1 | -1, count = 1) => {
+    let remaining = count;
+    let target = -1;
     for (let i = cursor + dir; i >= 0 && i < rows.length; i += dir) {
       if (predicate(rows[i])) {
-        setCursor(i);
-        return;
+        target = i;
+        if (--remaining === 0) break;
       }
     }
+    if (target >= 0) setCursor(target);
+  };
+
+  const jumpBracket = (kind: DiffBracketMotion, dir: 1 | -1, keys: string) => {
+    rememberDiffBracket(kind);
+    jumpTo((r) => r.kind === kind, dir, vimSequence(keys).count);
+  };
+
+  const parentRow = (from: number): number => {
+    const row = rows[from];
+    if (!row || row.kind === "section" || row.kind === "commit") return from;
+    if (row.kind === "commitNote") {
+      const idx = rows.findIndex((r) => r.kind === "commit");
+      return idx >= 0 ? idx : from;
+    }
+    if (row.kind === "file") {
+      const idx = rows.findIndex((r) => r.kind === "section" && r.section === row.section);
+      return idx >= 0 ? idx : from;
+    }
+    // hunk, line, or note under a file: jump to the enclosing file row (magit-section-up).
+    const idx = fileRowIndex(row.section, row.file.path);
+    return idx >= 0 ? idx : from;
+  };
+
+  const jumpParent = (count: number) => {
+    let at = cursor;
+    for (let i = 0; i < count; i++) {
+      const up = parentRow(at);
+      if (up === at) break;
+      at = up;
+    }
+    if (at !== cursor) setCursor(at);
   };
 
   // Scroll the content one line without moving the cursor (magit/vim C-e/C-y). If the
@@ -1314,12 +1353,21 @@ export default function DiffBuffer() {
     first: (keys) => setCursor(Math.max(0, Math.min(rows.length - 1, vimSequence(keys).count - 1))),
     last: (keys) => setCursor(Math.max(0, vimSequence(keys).hasCount
       ? Math.min(rows.length - 1, vimSequence(keys).count - 1) : rows.length - 1)),
-    "next-hunk": () => jumpTo((r) => r.kind === "hunk", 1),
-    "prev-hunk": () => jumpTo((r) => r.kind === "hunk", -1),
-    "next-file": () => jumpTo((r) => r.kind === "file", 1),
-    "prev-file": () => jumpTo((r) => r.kind === "file", -1),
-    "next-section": () => jumpTo((r) => r.kind === "section", 1),
-    "prev-section": () => jumpTo((r) => r.kind === "section", -1),
+    "next-hunk": (keys) => jumpBracket("hunk", 1, keys),
+    "prev-hunk": (keys) => jumpBracket("hunk", -1, keys),
+    "next-file": (keys) => jumpBracket("file", 1, keys),
+    "prev-file": (keys) => jumpBracket("file", -1, keys),
+    "next-section": (keys) => jumpBracket("section", 1, keys),
+    "prev-section": (keys) => jumpBracket("section", -1, keys),
+    "repeat-next": (keys) => {
+      const kind = lastDiffBracket();
+      if (kind) jumpTo((r) => r.kind === kind, 1, vimSequence(keys).count);
+    },
+    "repeat-prev": (keys) => {
+      const kind = lastDiffBracket();
+      if (kind) jumpTo((r) => r.kind === kind, -1, vimSequence(keys).count);
+    },
+    "parent-section": (keys) => jumpParent(vimSequence(keys).count),
     toggle: toggleAtCursor,
     open: () => openAtCursor(),
     "open-other": () => openAtCursor({ other: true }),

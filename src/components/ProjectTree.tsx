@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { lastTreeBracket } from "../lib/bracket-repeat";
 import { fileReviewState } from "../lib/coverage";
 import { showDiff, useCurrentFile, type ShowOptions } from "../lib/buffers";
 import { buildChanged, type TreeNode as Node } from "../lib/changed-tree";
@@ -346,6 +347,16 @@ export default function ProjectTree({ hidden }: { hidden: boolean }) {
       gotoFileToReview(1);
     },
     "prev-to-review": () => {
+      window.clearTimeout(previewTimer.current);
+      gotoFileToReview(-1);
+    },
+    "repeat-next": () => {
+      if (lastTreeBracket() !== "to-review") return;
+      window.clearTimeout(previewTimer.current);
+      gotoFileToReview(1);
+    },
+    "repeat-prev": () => {
+      if (lastTreeBracket() !== "to-review") return;
       window.clearTimeout(previewTimer.current);
       gotoFileToReview(-1);
     },

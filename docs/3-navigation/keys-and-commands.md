@@ -28,6 +28,8 @@
   `n`, `C-g` and `ESC` answer no; `RET` doesn't answer.
 - **Some keys repeat.** After `C-x C-=` (bigger text), `C-x {` (narrower tree) or
   `C-x ←` (previous buffer), the last key alone repeats (`=`, `{`, `←`) until any other.
+  Bracket jumps (`] c`, `] f`, `] u`, `] h`, `] s` and their `[` twins) repeat with `;`
+  (forward) and `,` (backward) even after moving around with `j` / `k` or marking files.
 - **`:noh`** (`:nohlsearch`) followed by `RET` clears search highlights in any buffer,
   as in Evil; it is the only colon command.
 
@@ -149,6 +151,7 @@ Rare or destructive commands have no key.
 | The commands | [`src/components/useCommands.ts:135`](../../src/components/useCommands.ts#L135) | `AppCommand`, `CommandId`, `useCommands` |
 | Dispatch | [`src/lib/key-dispatch.ts:129`](../../src/lib/key-dispatch.ts#L129) | `feedKey`, `dispatchKey`, `settle`, `chordOf`, `contextScope` |
 | Repeat maps | [`src/lib/key-dispatch.ts:239`](../../src/lib/key-dispatch.ts#L239) | `armRepeat`, `feedRepeat` |
+| Bracket jump repeat | [`src/lib/bracket-repeat.ts:1`](../../src/lib/bracket-repeat.ts#L1) | `rememberDiffBracket`, `rememberProjectBracket`, `hookVimCharSearch` |
 | `C-h k` | [`src/lib/key-dispatch.ts:263`](../../src/lib/key-dispatch.ts#L263) | `startDescribeKey`, `describeNextKey` |
 | Global keys | [`src/components/AppShell.tsx:74`](../../src/components/AppShell.tsx#L74) | `GlobalKeys`, `isTypingTarget` |
 | The help buffer | [`src/components/HelpBuffer.tsx:95`](../../src/components/HelpBuffer.tsx#L95) | `HelpBuffer`, `buildSections` |

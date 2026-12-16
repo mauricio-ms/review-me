@@ -254,6 +254,10 @@ test("in a picture, the review keys take the whole file and the line keys say th
 
   gotoChangedFile(-1);
   await waitFor(() => shown() === "img/logo.png" && document.activeElement?.classList.contains("image-view"));
+  key(";");
+  await waitFor(() => shown() === "a.ts" && activeView() != null, "; should repeat ] f from an image");
+  gotoChangedFile(-1);
+  await waitFor(() => shown() === "img/logo.png" && document.activeElement?.classList.contains("image-view"));
   key("q");
   await waitFor(() => useWindowStore.getState().shown[useWindowStore.getState().selected] === "diff");
 });

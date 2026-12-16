@@ -2,6 +2,7 @@ import { Prec } from "@codemirror/state";
 import { EditorView, keymap, type KeyBinding as CmKeyBinding } from "@codemirror/view";
 import { getCM } from "@replit/codemirror-vim";
 
+import { lastViewerBracket } from "../lib/bracket-repeat";
 import { quitFile } from "../lib/buffers";
 import { toggleImageDisplay } from "../lib/images";
 import { recordJump } from "../lib/jumps";
@@ -54,6 +55,22 @@ function promptGotoLine(): void {
  */
 type ViewerHandler = (count: number, visual: boolean) => void;
 
+function repeatViewerBracket(step: 1 | -1, count: number): void {
+  switch (lastViewerBracket()) {
+    case "change":
+      gotoChange(step, count);
+      return;
+    case "file":
+      gotoChangedFile(step, count);
+      return;
+    case "to-review":
+      gotoFileToReview(step, count);
+      return;
+    default:
+      return;
+  }
+}
+
 export const VIEWER_HANDLERS: Record<ViewerAction, ViewerHandler> = {
   definition: () => void gotoDefinition(),
   references: () => void findUsages(),
@@ -70,6 +87,8 @@ export const VIEWER_HANDLERS: Record<ViewerAction, ViewerHandler> = {
   "prev-file": (count) => gotoChangedFile(-1, count),
   "next-to-review": (count) => gotoFileToReview(1, count),
   "prev-to-review": (count) => gotoFileToReview(-1, count),
+  "repeat-next": (count) => repeatViewerBracket(1, count),
+  "repeat-prev": (count) => repeatViewerBracket(-1, count),
   review: () => void reviewHere(),
   flag: () => void flagHere(),
   resolve: (_count, visual) => void resolveHere(visual),

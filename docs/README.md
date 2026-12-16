@@ -124,7 +124,7 @@ mode.
 | The tree | `src/components/ProjectTree.tsx`, `src/lib/changed-tree.ts`, `src-tauri/src/tree.rs` |
 | The viewer | `src/components/FileView.tsx`, `src/editor/` (`diff-marks.ts`, `overview-ruler.ts`, `occurrences.ts`, `markdown-view.ts`, `jsdoc.ts`, `languages.ts`) |
 | Images | `src/components/ImageView.tsx`, `src/lib/images.ts` |
-| Keys, commands, help, minibuffer | `src/lib/keymap.ts`, `src/lib/key-dispatch.ts`, `src/components/useCommands.ts`, `src/components/HelpBuffer.tsx`, `src/components/Minibuffer.tsx`, `src/state/minibuffer.ts` |
+| Keys, commands, help, minibuffer | `src/lib/keymap.ts`, `src/lib/key-dispatch.ts`, `src/lib/bracket-repeat.ts`, `src/components/useCommands.ts`, `src/components/HelpBuffer.tsx`, `src/components/Minibuffer.tsx`, `src/state/minibuffer.ts` |
 | Windows and buffers | `src/state/windows.ts`, `src/lib/windows.ts`, `src/lib/buffers.ts`, `src/components/Window.tsx`, `src/components/AppShell.tsx`, `src/components/useKeyboardFocus.ts` |
 | Pickers and previews | `src/components/NeoPicker.tsx`, `src/lib/picker-preview.ts`, `src-tauri/src/preview.rs` |
 | Finding files and text | `src/components/FuzzyFinderHost.tsx`, `src-tauri/src/fuzzy.rs`, `src/lib/grep.ts`, `src-tauri/src/grep.rs` |

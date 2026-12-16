@@ -37,9 +37,11 @@
 | --- | --- |
 | `j` / `k` | Next / previous row (a count works: `5j`) |
 | `g g` / `G` | First / last row (or the counted row) |
-| `] f` / `[ f` | Next / previous file |
-| `] h` / `[ h` | Next / previous hunk |
-| `] s` / `[ s` | Next / previous section |
+| `] f` / `[ f` | Next / previous file (a count works) |
+| `] h` / `[ h` | Next / previous hunk (a count works) |
+| `] s` / `[ s` | Next / previous section (a count works) |
+| `;` / `,` | Repeat the last `]` / `[` jump forward / backward (a count works) |
+| `^` | Enclosing file or section (`magit-section-up`; `^ r` reviews the whole file) |
 | `TAB` | Fold or unfold the section, file, hunk, or commit message |
 | `RET` | Open the file at this line, as a buffer |
 | `o` | The same, in the other window |
@@ -93,7 +95,8 @@
 | Row model | [`src/components/DiffBuffer.tsx:72`](../../src/components/DiffBuffer.tsx#L72) | `Row`, `rowFile`, `SECTION_ORDER`, `SECTION_LABEL` |
 | Flattening | [`src/components/DiffBuffer.tsx:342`](../../src/components/DiffBuffer.tsx#L342) | `buildRows`, `placeNotes` |
 | Virtualisation | [`src/components/DiffBuffer.tsx:130`](../../src/components/DiffBuffer.tsx#L130) | `VIRTUAL_OVERSCAN`, `estimatedRowHeight`, `rowAtOffset` |
-| Key handlers | [`src/components/DiffBuffer.tsx:1311`](../../src/components/DiffBuffer.tsx#L1311) | `handlers`, `onKeyDown` |
+| Key handlers | [`src/components/DiffBuffer.tsx:1359`](../../src/components/DiffBuffer.tsx#L1359) | `handlers`, `onKeyDown`, `jumpBracket`, `parentRow`, `jumpParent` |
+| Bracket jump repeat | [`src/lib/bracket-repeat.ts:1`](../../src/lib/bracket-repeat.ts#L1) | `rememberDiffBracket`, `lastDiffBracket` |
 | Opening a file | [`src/components/DiffBuffer.tsx:1176`](../../src/components/DiffBuffer.tsx#L1176) | `openAtCursor` |
 | First change of a file or hunk | [`src/lib/project-diff.ts:153`](../../src/lib/project-diff.ts#L153) | `firstChange`, `hunkFirstChange` |
 | Opening at the right revision | [`src/lib/project.ts:438`](../../src/lib/project.ts#L438) | `openFileFromDiff` |
@@ -186,8 +189,8 @@ for (let k = 0; k < pairs; k++) {
 - `tests/algorithms.ts` (`npm run test:algorithms`): word diffs preserve both inputs for
   empty, whitespace, punctuation and Unicode edits, and highlight only replaced tokens.
 - `tests/loading.ts`: refresh keeps folds; changing comparisons resets folds.
-- `tests/keyboard.ts`, `tests/yank.tsx`, `tests/review.tsx`: counts, yanks and marking
-  in the diff buffer.
+- `tests/keyboard.ts`, `tests/yank.tsx`, `tests/review.tsx`: counts, yanks, marking,
+  `^` parent navigation and `;` / `,` bracket-jump repeats in the diff buffer.
 
 ## To change
 

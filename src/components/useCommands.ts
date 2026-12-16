@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import { swiperHere } from "../editor/swiper";
+import { resetBracketRepeat } from "../lib/bracket-repeat";
 import {
   killCurrentBuffer,
   openHelp,
@@ -253,6 +254,7 @@ export function useCommands(close: CommandClose): {
   const handleCloseRepo = useCallback(() => {
     close({ restoreFocus: false });
     resetGrep();
+    resetBracketRepeat();
     closeRepo();
     useTagsStore.getState().clear();
     useLogStore.getState().reset();

@@ -29,7 +29,7 @@ const NAMED: Record<string, string> = {
   End: "<end>",
 };
 
-const NOT_A_CHORD = new Set([
+const MODIFIER_KEYS = new Set([
   "Shift",
   "Control",
   "Alt",
@@ -39,15 +39,47 @@ const NOT_A_CHORD = new Set([
   "Hyper",
   "OS",
   "CapsLock",
+]);
+
+const NOT_A_CHORD = new Set([
+  ...MODIFIER_KEYS,
   "Dead",
   "Unidentified",
   "Process",
 ]);
 
-/** The chord `e` types, e.g. `C-x`, `M-.`, `RET`, `G`; null for a lone modifier. */
-export function chordOf(e: KeyboardEvent): string | null {
-  // Super chords belong to the desktop.
-  if (e.metaKey || NOT_A_CHORD.has(e.key)) return null;
+const isDeadCircumflex = (e: KeyboardEvent) =>
+  e.key === "Dead" && e.code === "Digit6" && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
+
+/**
+ * Pending US-International dead circumflex (`Shift+6`), waiting for `Space` or a second
+ * `Shift+6` — matching Emacs's dead-key composition on non-editable buffers where
+ * WebKitGTK never composes `Dead` + `Space` into `"^"`.
+ */
+let deadCircumflex: { target: EventTarget | null } | null = null;
+/** Cache per native event so capture (`GlobalKeys`) and bubble (`dispatchKey`) agree. */
+const resolvedChords = new WeakMap<KeyboardEvent, string | null>();
+
+function resolveChord(e: KeyboardEvent): string | null {
+  // Super chords belong to the desktop; lone modifiers never consume a pending dead key.
+  if (e.metaKey || MODIFIER_KEYS.has(e.key)) return null;
+  if (deadCircumflex) {
+    const sameTarget = deadCircumflex.target === e.target;
+    deadCircumflex = null;
+    if (
+      sameTarget &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      (e.key === " " || e.key === "^" || isDeadCircumflex(e))
+    ) {
+      return "^";
+    }
+  }
+  if (isDeadCircumflex(e)) {
+    deadCircumflex = { target: e.target };
+    return null;
+  }
+  if (NOT_A_CHORD.has(e.key)) return null;
   let base = NAMED[e.key];
   if (base) {
     if (e.shiftKey) base = `S-${base}`;
@@ -65,6 +97,14 @@ export function chordOf(e: KeyboardEvent): string | null {
     return null;
   }
   return `${e.ctrlKey ? "C-" : ""}${e.altKey ? "M-" : ""}${base}`;
+}
+
+/** The chord `e` types, e.g. `C-x`, `M-.`, `RET`, `G`; null for a lone modifier. */
+export function chordOf(e: KeyboardEvent): string | null {
+  if (resolvedChords.has(e)) return resolvedChords.get(e)!;
+  const result = resolveChord(e);
+  resolvedChords.set(e, result);
+  return result;
 }
 
 /** How long a half-typed sequence waits before the echo area shows it (`C-x-`). */

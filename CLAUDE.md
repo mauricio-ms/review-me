@@ -224,7 +224,7 @@ buffer (`C-h b`, `C-h m`; `C-h k` describes a key in the echo area). Dispatch li
   fails the build; a handler returning `false` lets the key go on.
 - The viewer's keys are a CodeMirror keymap built from the table
   (`editor/viewer-keymap.ts`) — except `vim: true` entries (`q`, `] c`, `[ c`, `] f`,
-  `[ f`, `] u`, `[ u`, `r`, `!`, `u`), which `editor/vim-nav.ts` maps as vim commands, because a
+  `[ f`, `] u`, `[ u`, `;`, `,`, `r`, `!`, `u`, `x`), which `editor/vim-nav.ts` maps as vim commands, because a
   sequence vim also uses (`]]`, `[(`) must reach vim whole; they stay in the table for
   help and `C-h k`, and get vim's count (`3]c`). `visual: true` ones are mapped in visual
   mode too: the handler is told so, reads the selection, and vim-nav then ends it. The note and commit editors read `C-c C-c` / `C-c C-k` in a

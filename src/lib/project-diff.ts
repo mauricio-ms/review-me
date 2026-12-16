@@ -3,6 +3,7 @@ import { useUIStore } from "../state/ui";
 import type { ChangedFile, DiffLine, DiffSummary, Hunk } from "../types/diff";
 import { sameSource, type ProjectSource } from "../types/repo";
 import { currentFile } from "./buffers";
+import { rememberProjectBracket } from "./bracket-repeat";
 import { changedFileOrder } from "./changed-tree";
 import { isImagePath } from "./images";
 import { ambientSource, baseSource, openFileFromDiff } from "./project";
@@ -189,6 +190,7 @@ function currentChange(): { change: ChangedFile } | { why: string } {
  * changes on. At the last, the echo area points on to the next changed file.
  */
 export function gotoChange(step: 1 | -1, count = 1): void {
+  rememberProjectBracket("change");
   const ui = useUIStore.getState();
   const found = currentChange();
   if ("why" in found) {
@@ -215,6 +217,7 @@ export function gotoChange(step: 1 | -1, count = 1): void {
  * diff buffer. From a file the comparison didn't change, the first (or last) one.
  */
 export function gotoChangedFile(step: 1 | -1, count = 1): void {
+  rememberProjectBracket("file");
   const ui = useUIStore.getState();
   const diff = useRepoStore.getState().diff;
   // A binary file has nothing to open at, unless it's an image: that shows as itself.
