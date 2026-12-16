@@ -8,6 +8,7 @@
 pub mod go;
 pub mod java;
 pub mod js;
+pub mod python;
 pub mod rust;
 
 use std::collections::HashMap;

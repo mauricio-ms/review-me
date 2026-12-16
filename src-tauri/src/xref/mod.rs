@@ -11,6 +11,7 @@
 mod go;
 mod java;
 pub(crate) mod js;
+mod python;
 mod rust;
 
 use std::path::Path;
@@ -114,6 +115,7 @@ enum Lang {
     Js,
     Rust,
     Go,
+    Python,
 }
 
 impl Lang {
@@ -127,6 +129,8 @@ impl Lang {
             Some(Lang::Rust)
         } else if go::EXTENSIONS.contains(&ext) {
             Some(Lang::Go)
+        } else if python::EXTENSIONS.contains(&ext) {
+            Some(Lang::Python)
         } else {
             None
         }
@@ -141,6 +145,7 @@ pub fn indexed_extensions() -> Vec<&'static str> {
         .chain(js::STYLE_EXTENSIONS.iter().copied())
         .chain(rust::EXTENSIONS.iter().copied())
         .chain(go::EXTENSIONS.iter().copied())
+        .chain(python::EXTENSIONS.iter().copied())
         .collect()
 }
 
@@ -157,9 +162,10 @@ pub fn build_index(
     let js = js::build_index(repo, root, source, rel_files)?;
     let rs = rust::build_index(repo, root, source, rel_files)?;
     let go = go::build_index(repo, root, source, rel_files)?;
+    let py = python::build_index(repo, root, source, rel_files)?;
     Ok(IndexStats {
-        files: java.files + js.files + rs.files + go.files,
-        symbols: java.symbols + js.symbols + rs.symbols + go.symbols,
+        files: java.files + js.files + rs.files + go.files + py.files,
+        symbols: java.symbols + js.symbols + rs.symbols + go.symbols + py.symbols,
     })
 }
 
@@ -177,6 +183,7 @@ pub fn symbol_at(
         Some(Lang::Js) => js::symbol_at(repo, root, source, rel, line, col),
         Some(Lang::Rust) => rust::symbol_at(repo, root, source, rel, line, col),
         Some(Lang::Go) => go::symbol_at(repo, root, source, rel, line, col),
+        Some(Lang::Python) => python::symbol_at(repo, root, source, rel, line, col),
         None => Ok(None),
     }
 }
@@ -193,6 +200,7 @@ pub fn find_definition(
         Some(Lang::Js) => js::find_definition(repo, root, source, rel_files, symbol),
         Some(Lang::Rust) => rust::find_definition(repo, root, source, rel_files, symbol),
         Some(Lang::Go) => go::find_definition(repo, root, source, rel_files, symbol),
+        Some(Lang::Python) => python::find_definition(repo, root, source, rel_files, symbol),
         None => Ok(Vec::new()),
     }
 }
@@ -209,6 +217,7 @@ pub fn find_references(
         Some(Lang::Js) => js::find_references(repo, root, source, rel_files, symbol),
         Some(Lang::Rust) => rust::find_references(repo, root, source, rel_files, symbol),
         Some(Lang::Go) => go::find_references(repo, root, source, rel_files, symbol),
+        Some(Lang::Python) => python::find_references(repo, root, source, rel_files, symbol),
         None => Ok(Vec::new()),
     }
 }
@@ -229,6 +238,7 @@ pub fn occurrences(
         Some(Lang::Js) => js::occurrences(root, source, rel, line, col),
         Some(Lang::Rust) => rust::occurrences(root, source, rel, line, col),
         Some(Lang::Go) => go::occurrences(root, source, rel, line, col),
+        Some(Lang::Python) => python::occurrences(root, source, rel, line, col),
         None => Ok(None),
     }
 }
