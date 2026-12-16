@@ -7,6 +7,7 @@
 
 pub mod java;
 pub mod js;
+pub mod rust;
 
 use std::collections::HashMap;
 use std::io::Read;

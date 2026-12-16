@@ -10,6 +10,7 @@
 
 mod java;
 pub(crate) mod js;
+mod rust;
 
 use std::path::Path;
 
@@ -110,6 +111,7 @@ pub(crate) static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 enum Lang {
     Java,
     Js,
+    Rust,
 }
 
 impl Lang {
@@ -119,6 +121,8 @@ impl Lang {
             Some(Lang::Java)
         } else if js::EXTENSIONS.contains(&ext) || js::STYLE_EXTENSIONS.contains(&ext) {
             Some(Lang::Js)
+        } else if rust::EXTENSIONS.contains(&ext) {
+            Some(Lang::Rust)
         } else {
             None
         }
@@ -131,6 +135,7 @@ pub fn indexed_extensions() -> Vec<&'static str> {
     std::iter::once("java")
         .chain(js::EXTENSIONS.iter().copied())
         .chain(js::STYLE_EXTENSIONS.iter().copied())
+        .chain(rust::EXTENSIONS.iter().copied())
         .collect()
 }
 
@@ -145,9 +150,10 @@ pub fn build_index(
 ) -> AppResult<IndexStats> {
     let java = java::build_index(repo, root, source, rel_files)?;
     let js = js::build_index(repo, root, source, rel_files)?;
+    let rs = rust::build_index(repo, root, source, rel_files)?;
     Ok(IndexStats {
-        files: java.files + js.files,
-        symbols: java.symbols + js.symbols,
+        files: java.files + js.files + rs.files,
+        symbols: java.symbols + js.symbols + rs.symbols,
     })
 }
 
@@ -163,6 +169,7 @@ pub fn symbol_at(
     match Lang::of(rel) {
         Some(Lang::Java) => java::symbol_at(repo, root, source, rel, line, col),
         Some(Lang::Js) => js::symbol_at(repo, root, source, rel, line, col),
+        Some(Lang::Rust) => rust::symbol_at(repo, root, source, rel, line, col),
         None => Ok(None),
     }
 }
@@ -177,6 +184,7 @@ pub fn find_definition(
     match Lang::of(&symbol.file) {
         Some(Lang::Java) => java::find_definition(repo, root, source, rel_files, symbol),
         Some(Lang::Js) => js::find_definition(repo, root, source, rel_files, symbol),
+        Some(Lang::Rust) => rust::find_definition(repo, root, source, rel_files, symbol),
         None => Ok(Vec::new()),
     }
 }
@@ -191,6 +199,7 @@ pub fn find_references(
     match Lang::of(&symbol.file) {
         Some(Lang::Java) => java::find_references(repo, root, source, rel_files, symbol),
         Some(Lang::Js) => js::find_references(repo, root, source, rel_files, symbol),
+        Some(Lang::Rust) => rust::find_references(repo, root, source, rel_files, symbol),
         None => Ok(Vec::new()),
     }
 }
@@ -209,6 +218,7 @@ pub fn occurrences(
     match Lang::of(rel) {
         Some(Lang::Java) => java::occurrences(root, source, rel, line, col),
         Some(Lang::Js) => js::occurrences(root, source, rel, line, col),
+        Some(Lang::Rust) => rust::occurrences(root, source, rel, line, col),
         None => Ok(None),
     }
 }
