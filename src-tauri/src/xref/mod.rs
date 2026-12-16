@@ -9,7 +9,7 @@
 //! navigation lie.
 
 mod java;
-mod js;
+pub(crate) mod js;
 
 use std::path::Path;
 

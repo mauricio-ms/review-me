@@ -15,10 +15,10 @@ mod config;
 mod css;
 mod jsonc;
 mod jsdoc;
-mod parse;
+pub(crate) mod parse;
 mod project;
 mod resolve;
-mod scope;
+pub(crate) mod scope;
 mod sfc;
 mod styles;
 mod templates;
@@ -384,7 +384,7 @@ fn symbol_kind(name: Node) -> SymbolKind {
 }
 
 /// A byte offset as the viewer counts: 1-based line, 0-based UTF-16 column.
-fn position(src: &str, byte: usize) -> (u32, u32) {
+pub(crate) fn position(src: &str, byte: usize) -> (u32, u32) {
     let byte = byte.min(src.len());
     let before = &src[..byte];
     let line = before.matches('\n').count() as u32 + 1;
@@ -393,7 +393,7 @@ fn position(src: &str, byte: usize) -> (u32, u32) {
 }
 
 /// The byte offset of a viewer position (1-based line, 0-based UTF-16 column).
-fn byte_at(src: &str, line: u32, col: u32) -> Option<usize> {
+pub(crate) fn byte_at(src: &str, line: u32, col: u32) -> Option<usize> {
     let start = row_start(src, line.saturating_sub(1) as usize)?;
     Some(start + utf16_to_byte(&src[start..], col))
 }
@@ -498,6 +498,9 @@ pub fn find_definition(
     rel_files: &[String],
     symbol: &SymbolRef,
 ) -> AppResult<Vec<XrefResult>> {
+    if let ProjectSource::External { root: ext_root, origin } = source {
+        return crate::deps::js::find_definition_in_external(repo, root, ext_root, origin, symbol);
+    }
     ensure_index(repo, root, source, rel_files)?;
     let guard = INDEX.lock().unwrap();
     let index = guard.as_ref().expect("index built");
@@ -509,9 +512,44 @@ pub fn find_definition(
         Some((fi, located)) => match index.resolve_located(fi, &located) {
             Resolution::Found(t) => vec![index.result(&t, XrefKind::Definition)],
             Resolution::Ambiguous(ts) => ts.iter().map(|t| index.result(t, XrefKind::Definition)).collect(),
-            // Known to be someone else's: a name match here would be a confident jump to
-            // the wrong place.
-            Resolution::External => Vec::new(),
+            // Known to be someone else's: try installed dependency code (`node_modules` / `@types`),
+            // never falling back to a spurious name match inside this repo.
+            Resolution::External => {
+                let mut ext_hits = Vec::new();
+                if let Some(parsed) = index.parsed(fi) {
+                    let code = index.code(fi);
+                    let query = match &located {
+                        Located::Node(node) => crate::deps::js::external_query_at_node(parsed, code, *node),
+                        Located::Doc(r) => parsed
+                            .module
+                            .imports
+                            .get(&r.name)
+                            .or_else(|| parsed.docs.imports.get(&r.name).and_then(|v| v.first().map(|i| &i.binding)))
+                            .map(|imp| {
+                                let q = match &imp.kind {
+                                    parse::ImportKind::Named(orig) => crate::deps::js::ExternalQuery::Named(orig.clone()),
+                                    parse::ImportKind::Default => crate::deps::js::ExternalQuery::Default,
+                                    parse::ImportKind::Namespace => crate::deps::js::ExternalQuery::Module,
+                                };
+                                (imp.spec.clone(), q)
+                            }),
+                        Located::Tag(_) => None,
+                    };
+                    if let Some((spec, q)) = query {
+                        if let Some(hit) = crate::deps::js::resolve_project_external(
+                            repo,
+                            root,
+                            &source.repo_revision(),
+                            &index.files[fi].rel,
+                            &spec,
+                            &q,
+                        ) {
+                            ext_hits.push(hit);
+                        }
+                    }
+                }
+                ext_hits
+            }
             Resolution::Unresolved => index.name_fallback(symbol),
         },
         None => index.name_fallback(symbol),

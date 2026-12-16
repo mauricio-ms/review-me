@@ -5,6 +5,8 @@
 //! (never arbitrary filesystem paths), keeping `Worktree` and `Commit` reads strictly
 //! inside the repository while allowing read-only navigation into libraries.
 
+pub mod js;
+
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
@@ -580,7 +582,6 @@ fn render_javap(archive: &str, rel: &str, env: &DepEnv) -> AppResult<String> {
 /// - `dep: zustand@4.5.0 (local; commit wants 5.0.0)`
 /// - `dep: zustand@4.5.0 (local)`
 /// - `javap: spring-core@6.1.0 (signatures)`
-#[allow(dead_code)]
 pub fn format_dep_label(
     prefix: &str,
     package: &str,
@@ -620,7 +621,6 @@ pub fn format_dep_label(
 
 /// Loose equality check between an installed exact version (`"5.0.0"`) and a manifest/lockfile
 /// version or simple range (`"5.0.0"`, `"^5.0.0"`, `"~5.0.0"`, `"==5.0.0"`, `"v5.0.0"`).
-#[allow(dead_code)]
 pub fn versions_match(actual: &str, expected: &str) -> bool {
     let a = actual.trim().trim_start_matches('v');
     let e = expected
