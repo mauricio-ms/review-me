@@ -5,6 +5,7 @@
 //! (never arbitrary filesystem paths), keeping `Worktree` and `Commit` reads strictly
 //! inside the repository while allowing read-only navigation into libraries.
 
+pub mod go;
 pub mod java;
 pub mod js;
 pub mod rust;
