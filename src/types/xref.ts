@@ -1,3 +1,5 @@
+import type { ProjectSource } from "./repo";
+
 export type SymbolKind =
   | "class"
   | "interface"
@@ -33,6 +35,10 @@ export interface XrefResult {
    * unconfirmed result is still worth looking at.
    */
   confirmed: boolean;
+  /** External dependency source to open the target from, or null for the originating revision. */
+  source: ProjectSource | null;
+  /** Display badge for `source` (e.g. `dep: zustand@5.0.0`), or null. */
+  sourceLabel: string | null;
 }
 
 export interface IndexStats {

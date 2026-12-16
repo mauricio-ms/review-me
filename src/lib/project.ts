@@ -19,7 +19,7 @@ import {
   type WindowId,
 } from "../state/windows";
 import { shortOid, type ChangedFile, type Comparison } from "../types/diff";
-import { sameSource, WORKTREE_SOURCE, type ProjectSource } from "../types/repo";
+import { isExternalSource, sameSource, WORKTREE_SOURCE, type ProjectSource } from "../types/repo";
 import { findFileBuffer, killFileBuffers, type ShowOptions } from "./buffers";
 import { recordJump } from "./jumps";
 import { armRepeat } from "./key-dispatch";
@@ -219,8 +219,13 @@ export function revealFile(): void {
   const ui = useUIStore.getState();
   const ws = useWindowStore.getState();
   const inDiff = !ws.treeFocused && selectedBuffer(ws) === "diff";
+  const current = inDiff ? null : fileOnScreen();
+  if (current && isExternalSource(current.source)) {
+    ui.showFlash("External dependency files aren't in the project tree");
+    return;
+  }
   const change = inDiff ? changeAt(ui.diffCursor?.path) : undefined;
-  const path = inDiff ? change?.path : fileOnScreen()?.path;
+  const path = inDiff ? change?.path : current?.path;
   if (!path) {
     ui.showFlash("No file here");
     return;
@@ -358,7 +363,9 @@ useWindowStore.subscribe((ws) => {
   if (key === followed) return;
   followed = key;
   if (!key || !isFileKey(key)) return;
-  const path = bufferOnScreen(useFilesStore.getState(), key)?.path;
+  const buffer = bufferOnScreen(useFilesStore.getState(), key);
+  if (!buffer || isExternalSource(buffer.source)) return;
+  const path = buffer.path;
   if (path && (useProjectStore.getState().filter === "all" || changeAt(path))) {
     revealInTree(path);
   }
@@ -469,6 +476,28 @@ export function reconcileFileBuffers(
   const before = prev && sameComparison ? [ambientSource(prev), baseSource(prev)] : null;
   const kill: FileBufferId[] = [];
   for (const buffer of useFilesStore.getState().buffers) {
+    if (isExternalSource(buffer.source)) {
+      const origin = buffer.source.origin;
+      let choice = now.find((c) => sameSource(c.source, origin));
+      if (!choice && before) {
+        const was = before.findIndex((c) => sameSource(c.source, origin));
+        if (was >= 0) choice = now[was];
+      }
+      if (!choice || choice.source.kind === "external") {
+        kill.push(buffer.id);
+        continue;
+      }
+      const moved = !sameSource(choice.source, origin);
+      if (moved) {
+        const nextSource: ProjectSource = {
+          kind: "external",
+          root: buffer.source.root,
+          origin: choice.source,
+        };
+        useFilesStore.getState().update(buffer.id, { source: nextSource });
+      }
+      continue;
+    }
     let choice = now.find((c) => sameSource(c.source, buffer.source));
     if (!choice && before) {
       const was = before.findIndex((c) => sameSource(c.source, buffer.source));

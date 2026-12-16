@@ -6,16 +6,77 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
 
+/// Which snapshot of the repository itself (worktree or a commit) is being read.
+/// Used both directly and as the `origin` of an `External` dependency source.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum RepoRevision {
+    Worktree,
+    #[serde(rename_all = "camelCase")]
+    Commit { oid: String },
+}
+
+impl RepoRevision {
+    pub fn into_project_source(self) -> ProjectSource {
+        match self {
+            RepoRevision::Worktree => ProjectSource::Worktree,
+            RepoRevision::Commit { oid } => ProjectSource::Commit { oid },
+        }
+    }
+}
+
+/// Where an external dependency file is read from, always validated against
+/// discovered dependency roots for the repository.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum ExternalRoot {
+    /// A directory inside a validated dependency root (`node_modules`, Cargo cache,
+    /// `GOMODCACHE`, Python `.venv`/site-packages, stdlib).
+    #[serde(rename_all = "camelCase")]
+    Dir { path: String },
+    /// A `.jar` / `-sources.jar` / `src.zip` archive; `rel` is the zip entry path.
+    #[serde(rename_all = "camelCase")]
+    Archive { archive: String },
+    /// A bytecode `.jar` / `.jmod` rendered via `javap -p`; `rel` is `<pkg>/<Class>.java`.
+    #[serde(rename_all = "camelCase")]
+    Javap { archive: String },
+}
+
 /// Which snapshot of the repo project mode is reading. `Worktree` is the checkout on
 /// disk; `Commit` is a resolved commit's tree — what branch comparison needs, so
 /// opening a file from a `master...feature` diff shows *that branch's* content and
-/// not whatever happens to be checked out.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// not whatever happens to be checked out; `External` is a read-only dependency file
+/// opened via go-to-definition from `origin`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum ProjectSource {
     Worktree,
     #[serde(rename_all = "camelCase")]
     Commit { oid: String },
+    #[serde(rename_all = "camelCase")]
+    External {
+        root: ExternalRoot,
+        origin: RepoRevision,
+    },
+}
+
+impl ProjectSource {
+    pub fn is_external(&self) -> bool {
+        matches!(self, ProjectSource::External { .. })
+    }
+
+    pub fn repo_revision(&self) -> RepoRevision {
+        match self {
+            ProjectSource::Worktree => RepoRevision::Worktree,
+            ProjectSource::Commit { oid } => RepoRevision::Commit { oid: oid.clone() },
+            ProjectSource::External { origin, .. } => origin.clone(),
+        }
+    }
+
+    /// The repository revision this source belongs to (`Worktree` or `Commit`).
+    pub fn origin_source(&self) -> ProjectSource {
+        self.repo_revision().into_project_source()
+    }
 }
 
 impl Default for ProjectSource {
@@ -36,11 +97,17 @@ pub fn tree<'r>(repo: &'r Repository, source: &ProjectSource) -> AppResult<Optio
                 .map_err(|e| AppError::Repo(format!("unknown commit {oid}: {e}")))?;
             Ok(Some(commit.tree()?))
         }
+        ProjectSource::External { .. } => Err(AppError::Repo(
+            "external dependency has no repository tree".into(),
+        )),
     }
 }
 
-/// A repo-relative file's text content from `source`.
+/// A repo-relative (or dependency-relative, for `External`) file's text content from `source`.
 pub fn read_file(repo: &Repository, source: &ProjectSource, root: &Path, rel: &str) -> AppResult<String> {
+    if let ProjectSource::External { root: ext_root, .. } = source {
+        return crate::deps::read_external_text(root, ext_root, rel, None);
+    }
     String::from_utf8(read_bytes(repo, source, root, rel, None)?)
         .map_err(|_| AppError::Repo(format!("{rel} is not valid UTF-8")))
 }
@@ -52,6 +119,9 @@ pub const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 /// A repo-relative file's raw bytes from `source`, for the viewer to show as an image —
 /// whatever they are: the viewer decodes them, and says so when it can't.
 pub fn read_image(repo: &Repository, source: &ProjectSource, root: &Path, rel: &str) -> AppResult<Vec<u8>> {
+    if let ProjectSource::External { root: ext_root, .. } = source {
+        return crate::deps::read_external_bytes(root, ext_root, rel, Some(MAX_IMAGE_BYTES));
+    }
     read_bytes(repo, source, root, rel, Some(MAX_IMAGE_BYTES))
 }
 

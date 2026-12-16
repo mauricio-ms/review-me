@@ -3,6 +3,7 @@ mod commands;
 mod commits;
 mod counterpart;
 mod coverage;
+mod deps;
 mod diff;
 mod error;
 mod fs_browse;

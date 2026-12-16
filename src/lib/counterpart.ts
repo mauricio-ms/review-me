@@ -2,6 +2,7 @@ import { useMinibufferStore } from "../state/minibuffer";
 import { useRepoStore } from "../state/repo";
 import { useUIStore } from "../state/ui";
 import { selectedBuffer, useWindowStore } from "../state/windows";
+import { isExternalSource } from "../types/repo";
 import { currentFile, type ShowOptions } from "./buffers";
 import { recordJump } from "./jumps";
 import { ambientSource, visitFile, type SourceChoice } from "./project";
@@ -31,6 +32,10 @@ export async function visitCounterpart(options: ShowOptions = {}): Promise<void>
   const ui = useUIStore.getState();
   if (!repo || !from) {
     ui.showFlash("No file here to find a test or code for");
+    return;
+  }
+  if (isExternalSource(from.choice.source)) {
+    ui.showFlash("External dependency files have no test counterpart");
     return;
   }
   const found = await findCounterpart(repo, from.choice.source, from.path).catch((e) => {

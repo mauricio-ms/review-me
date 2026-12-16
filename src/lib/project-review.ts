@@ -4,7 +4,7 @@ import { useTagsStore } from "../state/tags";
 import { useUIStore } from "../state/ui";
 import { useWindowStore } from "../state/windows";
 import type { ChangedFile, Comparison, Hunk } from "../types/diff";
-import { sameSource, type ProjectSource } from "../types/repo";
+import { isExternalSource, sameSource, type ProjectSource } from "../types/repo";
 import type { AnchorSide, FlagTag } from "../types/tags";
 import { currentFile } from "./buffers";
 import { changedFileOrder } from "./changed-tree";
@@ -187,12 +187,18 @@ export function gotoFileToReview(step: 1 | -1, count = 1): void {
  * for a deleted file: elsewhere the comparison is reviewed on its new side. Taking the
  * selection ends vim's visual mode.
  */
+const EXTERNAL_READ_ONLY = "External dependency files are read-only";
+
 function viewerLines(): { path: string; side: AnchorSide; lo: number; hi: number } | null {
   const file = currentFile();
   const range = projectSelectionRange();
   endVisualSelection();
   if (!file || !range) {
     flash("No file here");
+    return null;
+  }
+  if (isExternalSource(file.source)) {
+    flash(EXTERNAL_READ_ONLY);
     return null;
   }
   const side = sideRead(useRepoStore.getState().diff?.comparison, file.source);
@@ -238,6 +244,10 @@ export function projectFileNoteTarget(): DiffTarget | null {
     flash(inTree ? "Not on a file" : "No file here");
     return null;
   }
+  if (file && isExternalSource(file.source)) {
+    flash(EXTERNAL_READ_ONLY);
+    return null;
+  }
   if (!sideRead(useRepoStore.getState().diff?.comparison, source)) {
     flash(`Marks go on the revision under review, not ${file?.sourceLabel ?? "this one"}`);
     return null;
@@ -248,8 +258,15 @@ export function projectFileNoteTarget(): DiffTarget | null {
 /** `r` in a file: the whole file reviewed. */
 export async function reviewHere(): Promise<void> {
   const file = currentFile();
-  if (file) await reviewFile(file.path);
-  else flash("No file here");
+  if (!file) {
+    flash("No file here");
+    return;
+  }
+  if (isExternalSource(file.source)) {
+    flash(EXTERNAL_READ_ONLY);
+    return;
+  }
+  await reviewFile(file.path);
 }
 
 /** `!` and `M-x flag` in a file: the selected lines, else the cursor's, flagged. */
@@ -292,8 +309,15 @@ export async function resolveHere(selection: boolean): Promise<void> {
     return;
   }
   const file = currentFile();
-  if (file) await resolveFile(file.path);
-  else flash("No file here");
+  if (!file) {
+    flash("No file here");
+    return;
+  }
+  if (isExternalSource(file.source)) {
+    flash(EXTERNAL_READ_ONLY);
+    return;
+  }
+  await resolveFile(file.path);
 }
 
 /** `M-x resolve` in the project buffer: the tree's file at the cursor, else the viewer's. */
@@ -315,6 +339,13 @@ export async function unmarkHere(selection: boolean): Promise<void> {
     return;
   }
   const file = currentFile();
-  if (file) await unmarkFile(file.path);
-  else flash("No file here");
+  if (!file) {
+    flash("No file here");
+    return;
+  }
+  if (isExternalSource(file.source)) {
+    flash(EXTERNAL_READ_ONLY);
+    return;
+  }
+  await unmarkFile(file.path);
 }

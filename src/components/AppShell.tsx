@@ -13,6 +13,7 @@ import {
   settle,
   type KeyHandler,
 } from "../lib/key-dispatch";
+import { isExternalSource } from "../types/repo";
 import { useCurrentFile } from "../lib/buffers";
 import { KEYMAP, type GlobalAction, type KeyBinding } from "../lib/keymap";
 import { useProjectSource } from "../lib/project";
@@ -151,10 +152,13 @@ function Frame() {
   const projectMode = useWindowStore(inProjectMode);
   const preview = usePickerPreviewStore((s) => s.frame);
   // The tree and the finder read the revision of the file you're reading — the old
-  // side's, for a deletion — as they always have.
+  // side's, for a deletion — as they always have. External dependency buffers leave
+  // the tree on its project revision.
   const file = useCurrentFile();
   useEffect(() => {
-    if (file) useProjectSource({ source: file.source, label: file.sourceLabel });
+    if (file && !isExternalSource(file.source)) {
+      useProjectSource({ source: file.source, label: file.sourceLabel });
+    }
   }, [file?.source, file?.sourceLabel]);
   return (
     <div className="frame">

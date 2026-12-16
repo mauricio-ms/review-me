@@ -10,6 +10,9 @@ use crate::revision::{self, ProjectSource};
 pub const MAX_BYTES: usize = 2 * 1024 * 1024;
 
 pub fn read(repo: &Repository, source: &ProjectSource, root: &Path, path: &str) -> AppResult<String> {
+    if let ProjectSource::External { root: ext_root, .. } = source {
+        return crate::deps::read_external_text(root, ext_root, path, Some(MAX_BYTES as u64));
+    }
     let rel = Path::new(path);
     if path.is_empty() || rel.components().any(|c| !matches!(c, Component::Normal(_))) {
         return Err(AppError::Repo("preview path must be repository-relative".into()));
@@ -117,5 +120,36 @@ mod tests {
         std::fs::create_dir(f.path().join("dir")).unwrap();
         assert!(command(&f, ProjectSource::Worktree, "dir").is_err());
         assert_eq!(std::fs::read_to_string(outside.path().join("secret.txt")).unwrap(), "outside");
+    }
+
+    #[test]
+    fn external_dependency_reads_through_commands_enforce_allowed_roots() {
+        let f = TestRepo::new();
+        f.write("node_modules/pkg/index.d.ts", "export declare function hi(): void;\n");
+        let pkg_dir = f.path().join("node_modules/pkg").to_string_lossy().into_owned();
+        let ext = ProjectSource::External {
+            root: crate::revision::ExternalRoot::Dir { path: pkg_dir },
+            origin: crate::revision::RepoRevision::Worktree,
+        };
+        assert_eq!(
+            command(&f, ext.clone(), "index.d.ts").unwrap(),
+            "export declare function hi(): void;\n"
+        );
+        assert_eq!(
+            crate::commands::read_file(f.arg(), ext.clone(), "index.d.ts".into()).unwrap(),
+            "export declare function hi(): void;\n"
+        );
+        assert!(command(&f, ext, "../pkg/index.d.ts").is_err());
+
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.txt"), "nope").unwrap();
+        let unapproved = ProjectSource::External {
+            root: crate::revision::ExternalRoot::Dir {
+                path: outside.path().to_string_lossy().into_owned(),
+            },
+            origin: crate::revision::RepoRevision::Worktree,
+        };
+        assert!(command(&f, unapproved.clone(), "secret.txt").is_err());
+        assert!(crate::commands::read_file(f.arg(), unapproved, "secret.txt".into()).is_err());
     }
 }

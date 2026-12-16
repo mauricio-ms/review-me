@@ -32,3 +32,4 @@ tree-sitter-javascript = "0.25"
 streaming-iterator = "0.1"
 tempfile = "3"
 tauri-plugin-clipboard-manager = "=2.3.0"
+zip = { version = "2", default-features = false, features = ["deflate"] }

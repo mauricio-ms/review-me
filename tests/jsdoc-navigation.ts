@@ -20,7 +20,7 @@ import type { Occurrences } from "../src/types/xref";
 let view: EditorView | null = null;
 let origin: ReturnType<typeof openFile> | null = null;
 const doc = '/** @param {User} user @returns {Other} */\nfunction greet(user) {}\n// User\nconst message = "User";';
-const result = { file: "types.js", line: 2, col: 7, snippet: "class User {}", kind: "definition", symbolKind: "class", confirmed: true };
+const result = { file: "types.js", line: 2, col: 7, snippet: "class User {}", kind: "definition", symbolKind: "class", confirmed: true, source: null, sourceLabel: null };
 beforeEach(() => { resetState(); repoFixture(); });
 afterEach(() => {
   if (origin) registerFileView(1, origin.id, null);

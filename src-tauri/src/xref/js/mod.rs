@@ -199,7 +199,7 @@ impl JsIndex {
         match target {
             Target::Doc { file, byte } => {
                 let f = &self.files[*file]; let (line, col) = position(&f.source, *byte);
-                XrefResult { file: f.rel.clone(), line, col, snippet: line_text(&f.source, line as usize-1), kind, symbol_kind: self.parsed(*file).and_then(|p| p.docs.declarations.iter().find(|d| d.start == *byte)).map_or(SymbolKind::Type, |d| d.kind), confirmed: true }
+                XrefResult { file: f.rel.clone(), line, col, snippet: line_text(&f.source, line as usize-1), kind, symbol_kind: self.parsed(*file).and_then(|p| p.docs.declarations.iter().find(|d| d.start == *byte)).map_or(SymbolKind::Type, |d| d.kind), confirmed: true, source: None, source_label: None }
             }
             Target::Decl { file, byte } => {
                 let f = &self.files[*file];
@@ -212,6 +212,8 @@ impl JsIndex {
                     kind,
                     symbol_kind: self.node_at(*file, *byte).map_or(SymbolKind::Identifier, symbol_kind),
                     confirmed: true,
+                    source: None,
+                    source_label: None,
                 }
             }
             Target::Style { file, byte } => {
@@ -225,6 +227,8 @@ impl JsIndex {
                     kind,
                     symbol_kind: SymbolKind::Identifier,
                     confirmed: true,
+                    source: None,
+                    source_label: None,
                 }
             }
             Target::File(rel) => XrefResult {
@@ -240,6 +244,8 @@ impl JsIndex {
                 kind,
                 symbol_kind: SymbolKind::Module,
                 confirmed: true,
+                source: None,
+                source_label: None,
             },
         }
     }
@@ -566,6 +572,8 @@ pub fn find_references(
                 kind: XrefKind::Reference,
                 symbol_kind: symbol.kind,
                 confirmed,
+                source: None,
+                source_label: None,
             });
         }
         if *space != css::Space::Class {
@@ -658,6 +666,8 @@ pub fn find_references(
                 kind: XrefKind::Reference,
                 symbol_kind: symbol.kind,
                 confirmed,
+                source: None,
+                source_label: None,
             });
         };
         let mut hits: Vec<(usize, Resolution)> = Vec::new();
@@ -917,6 +927,8 @@ fn audit_index(index: &JsIndex) -> Audit {
                         symbol_kind: SymbolKind::Module,
                         // A fact about the import, not a guess about a name: listed plainly.
                         confirmed: true,
+                        source: None,
+                        source_label: None,
                     });
                 }
             }

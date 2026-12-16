@@ -1,6 +1,7 @@
 import { useRepoStore } from "../state/repo";
+import { useUIStore } from "../state/ui";
 import { useXrefStore } from "../state/xref";
-import { sameSource, type ProjectSource } from "../types/repo";
+import { isExternalSource, sameSource, type ProjectSource } from "../types/repo";
 import type { Occurrences, XrefResult } from "../types/xref";
 import { currentFile } from "./buffers";
 import { recordJump } from "./jumps";
@@ -37,6 +38,13 @@ function current(c: NonNullable<ReturnType<typeof ctx>>): boolean {
   return repo.repoPath === c.repo && repo.diff === c.diff && file?.id === c.buffer && sameSource(file.source, c.source);
 }
 
+/** The source and label a result should open with: its own external source, else the origin's. */
+export function resultChoice(result: XrefResult, fallback: SourceChoice): SourceChoice {
+  return result.source
+    ? { source: result.source, label: result.sourceLabel ?? null }
+    : fallback;
+}
+
 /**
  * Open a result in the project viewer at its line, remembering where we came from.
  *
@@ -47,7 +55,7 @@ function current(c: NonNullable<ReturnType<typeof ctx>>): boolean {
  */
 export function navigateTo(result: XrefResult, choice: SourceChoice, other = false): void {
   recordJump();
-  visitFile(result.file, choice, { line: result.line, col: result.col }, { other });
+  visitFile(result.file, resultChoice(result, choice), { line: result.line, col: result.col }, { other });
 }
 
 
@@ -92,6 +100,10 @@ export async function findUsages(): Promise<void> {
   const c = ctx();
   const cursor = projectCursor();
   if (!c || !cursor) return;
+  if (isExternalSource(c.source)) {
+    useUIStore.getState().showFlash("References are only indexed for project files");
+    return;
+  }
   const symbol = await symbolAt(c.repo, c.source, c.path, cursor.line, cursor.col);
   if (!symbol || !current(c)) return;
   const refs = await findReferences(c.repo, c.source, symbol);
@@ -122,6 +134,7 @@ export function occurrenceLookup(
   source: ProjectSource,
   path: string,
 ): ((line: number, col: number) => Promise<Occurrences | null>) | null {
+  if (isExternalSource(source)) return null;
   const name = path.slice(path.lastIndexOf("/") + 1);
   const dot = name.lastIndexOf(".");
   if (dot <= 0 || !indexed.has(name.slice(dot + 1))) return null;

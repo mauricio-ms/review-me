@@ -26,7 +26,7 @@ const pane = () => usePickerPreviewStore.getState().shown;
 const choice = { source: { kind: "commit", oid: OID } as ProjectSource, label: "feature@bbbbbbb" };
 const text = "first\n😀 needle needle\nthird caller\nfourth";
 const xref = (file = "candidate.txt", line = 2, confirmed = true): XrefResult => ({
-  file, line, col: 3, snippet: "😀 needle needle", kind: "reference", symbolKind: "function", confirmed,
+  file, line, col: 3, snippet: "😀 needle needle", kind: "reference", symbolKind: "function", confirmed, source: null, sourceLabel: null,
 });
 const snapshot = () => {
   const { layout, shown, prev, ahead, recent, selected, treeFocused, stash } = ws();

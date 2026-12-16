@@ -41,6 +41,7 @@ import { useRepoStore } from "../state/repo";
 import { useTagsStore } from "../state/tags";
 import { useUIStore, type VimMode } from "../state/ui";
 import { useWindowStore, type FileBufferId, type WindowId } from "../state/windows";
+import { isExternalSource } from "../types/repo";
 import ImageView from "./ImageView";
 import PathLabel from "./PathLabel";
 
@@ -123,6 +124,7 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
   // Markdown renders in place, unless asked for its raw text.
   const rendered = path != null && isMarkdownPath(path) && !rawMarkup;
   const source = buffer?.source;
+  const external = source != null && isExternalSource(source);
   const content = buffer?.content ?? null;
   // An image shows as its picture: a raster one as read, an SVG drawn from its text —
   // unless asked for its source, or previewed at a line (a search's hit), which only the
@@ -131,19 +133,19 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
   const svgImage = useMemo(() => (svg && content != null ? svgPicture(content) : null), [svg, content]);
   const picture = buffer?.image ?? svgImage;
   const imageChange = useMemo(
-    () => (picture && source && path ? pictureChange(diff, source, path) : null),
-    [diff, path, picture, source],
+    () => (!external && picture && source && path ? pictureChange(diff, source, path) : null),
+    [diff, external, path, picture, source],
   );
   // This file's changes in the comparison on screen, as the viewer marks them.
   const change = useMemo(
-    () => (source ? changeForFile(diff, source, path) : null),
-    [diff, path, source],
+    () => (!external && source ? changeForFile(diff, source, path) : null),
+    [diff, external, path, source],
   );
   const blocks = useMemo(() => (change ? changeBlocks(change) : []), [change]);
   // Or the file as it was, when the comparison deletes it.
   const deletion = useMemo(
-    () => (source ? deletionForFile(diff, source, path) : null),
-    [diff, path, source],
+    () => (!external && source ? deletionForFile(diff, source, path) : null),
+    [diff, external, path, source],
   );
   const deleted = deletion != null;
 
@@ -311,7 +313,14 @@ export default function FileView({ win, bufferId, peek }: { win: WindowId; buffe
             </span>
           </span>
         )}
-        {buffer.sourceLabel && (
+        {external ? (
+          <span
+            className="project-viewer-dep"
+            title="read-only external dependency file — M-, returns to your code"
+          >
+            {buffer.sourceLabel ?? "dep"}
+          </span>
+        ) : buffer.sourceLabel && (
           <span
             className="project-viewer-rev"
             title="reading a committed revision, not the working tree"

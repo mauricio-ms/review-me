@@ -90,19 +90,59 @@ export interface CleanupProjectsResult {
 }
 
 /**
- * Which snapshot of the repo project mode is reading. `worktree` is the checkout on
- * disk; `commit` is a resolved commit's tree — so opening a file from a
- * `master...feature` diff shows *that branch's* content, not whatever is checked out.
+ * Which snapshot of the repository itself (worktree or a commit) is being read.
+ * Also carried as the `origin` of an external dependency buffer.
  */
-export type ProjectSource =
+export type RepoRevision =
   | { kind: "worktree" }
   | { kind: "commit"; oid: string };
 
+/**
+ * Where a read-only external dependency file is loaded from (always validated by the
+ * backend against discovered dependency roots for the repository).
+ */
+export type ExternalRoot =
+  | { kind: "dir"; path: string }
+  | { kind: "archive"; archive: string }
+  | { kind: "javap"; archive: string };
+
+/**
+ * Which snapshot of the repo project mode is reading. `worktree` is the checkout on
+ * disk; `commit` is a resolved commit's tree — so opening a file from a
+ * `master...feature` diff shows *that branch's* content, not whatever is checked out;
+ * `external` is a read-only dependency file opened via go-to-definition from `origin`.
+ */
+export type ProjectSource =
+  | { kind: "worktree" }
+  | { kind: "commit"; oid: string }
+  | { kind: "external"; root: ExternalRoot; origin: RepoRevision };
+
 export const WORKTREE_SOURCE: ProjectSource = { kind: "worktree" };
 
+export function isExternalSource(
+  source: ProjectSource,
+): source is Extract<ProjectSource, { kind: "external" }> {
+  return source.kind === "external";
+}
+
+export function sameExternalRoot(a: ExternalRoot, b: ExternalRoot): boolean {
+  if (a.kind !== b.kind) return false;
+  return a.kind === "dir" ? a.path === (b as typeof a).path : a.archive === (b as typeof a).archive;
+}
+
+export function sameRevision(a: RepoRevision, b: RepoRevision): boolean {
+  if (a.kind !== b.kind) return false;
+  return a.kind === "worktree" || a.oid === (b as { kind: "commit"; oid: string }).oid;
+}
+
 export function sameSource(a: ProjectSource, b: ProjectSource): boolean {
-  if (a.kind === "worktree" || b.kind === "worktree") return a.kind === b.kind;
-  return a.oid === b.oid;
+  if (a.kind !== b.kind) return false;
+  if (a.kind === "worktree") return true;
+  if (a.kind === "commit" && b.kind === "commit") return a.oid === b.oid;
+  if (a.kind === "external" && b.kind === "external") {
+    return sameExternalRoot(a.root, b.root) && sameRevision(a.origin, b.origin);
+  }
+  return false;
 }
 
 export type BranchKind = "local" | "remote";

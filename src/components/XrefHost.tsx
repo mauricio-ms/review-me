@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { dispatchKey, type KeyHandler } from "../lib/key-dispatch";
 import { KEYMAP, type MinibufferAction } from "../lib/keymap";
-import { navigateTo } from "../lib/xref";
+import { navigateTo, resultChoice } from "../lib/xref";
 import { useUIStore } from "../state/ui";
 import { useXrefStore } from "../state/xref";
 import { splitPath } from "./PathLabel";
@@ -23,7 +23,7 @@ export default function XrefHost() {
   const [selected, setSelected] = useState(0);
   const result = results[selected];
   const finishPreview = useFilePreview(open, results, result && choice ? {
-    path: result.file, choice, line: result.line, col: result.col,
+    path: result.file, choice: resultChoice(result, choice), line: result.line, col: result.col,
   } : null, { other }, 150, closeStore);
 
   useEffect(() => {
@@ -97,7 +97,7 @@ export default function XrefHost() {
           <div className="mb-empty">no results</div>
         ) : (
           results.map((r, idx) => (
-            <Fragment key={`${r.file}:${r.line}:${r.col}`}>
+            <Fragment key={`${r.source ? JSON.stringify(r.source) : ""}:${r.file}:${r.line}:${r.col}`}>
               {hasUnproven && idx === 0 && r.confirmed && (
                 <div className="xref-group">confirmed</div>
               )}
@@ -124,8 +124,8 @@ export default function XrefHost() {
                 <span className="xref-name">
                   {splitPath(r.file)[1]}:{r.line}
                 </span>
-                <span className="xref-dir" title={r.file}>
-                  <bdi>{splitPath(r.file)[0]}</bdi>
+                <span className="xref-dir" title={r.sourceLabel ? `${r.sourceLabel} · ${r.file}` : r.file}>
+                  <bdi>{r.sourceLabel ? `${r.sourceLabel} · ${splitPath(r.file)[0]}` : splitPath(r.file)[0]}</bdi>
                 </span>
                 <span className="xref-snippet">{r.snippet.trim()}</span>
               </div>

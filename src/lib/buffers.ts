@@ -243,7 +243,13 @@ export function bufferNames(buffers: FileBuffer[]): Map<FileBufferId, string> {
         parts.push(tail(dirs, k));
       }
       if (group.some((o) => o !== b && o.path === b.path)) {
-        parts.push(b.source.kind === "worktree" ? "worktree" : shortOid(b.source.oid));
+        parts.push(
+          b.source.kind === "worktree"
+            ? "worktree"
+            : b.source.kind === "commit"
+              ? shortOid(b.source.oid)
+              : (b.sourceLabel ?? "dep"),
+        );
       }
       names.set(b.id, parts.length > 0 ? `${name}<${parts.join(" ")}>` : name);
     }

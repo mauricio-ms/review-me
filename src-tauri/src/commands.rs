@@ -526,7 +526,7 @@ pub fn find_definition(
 ) -> AppResult<Vec<XrefResult>> {
     let repository = repo::open(&PathBuf::from(repo))?;
     let root = repo::root(&repository)?;
-    let files = fuzzy::repo_files(&repository, &source)?;
+    let files = fuzzy::repo_files(&repository, &source.origin_source())?;
     xref::find_definition(&repository, &root, &source, &files, &symbol)
 }
 
@@ -536,6 +536,9 @@ pub fn find_references(
     source: ProjectSource,
     symbol: SymbolRef,
 ) -> AppResult<Vec<XrefResult>> {
+    if source.is_external() {
+        return Ok(Vec::new());
+    }
     let repository = repo::open(&PathBuf::from(repo))?;
     let root = repo::root(&repository)?;
     let files = fuzzy::repo_files(&repository, &source)?;
@@ -552,6 +555,9 @@ pub fn symbol_occurrences(
     line: u32,
     col: u32,
 ) -> AppResult<Option<Occurrences>> {
+    if source.is_external() {
+        return Ok(None);
+    }
     let repository = repo::open(&PathBuf::from(repo))?;
     let root = repo::root(&repository)?;
     xref::occurrences(&root, &source, &path, line, col)

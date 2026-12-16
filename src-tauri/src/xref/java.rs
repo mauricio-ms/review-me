@@ -1237,6 +1237,8 @@ fn def_result(index: &JavaIndex, id: DefId) -> XrefResult {
         kind: XrefKind::Definition,
         symbol_kind: def.kind,
         confirmed: true,
+        source: None,
+        source_label: None,
     }
 }
 
@@ -1258,6 +1260,8 @@ fn target_result(index: &JavaIndex, target: Target) -> Option<XrefResult> {
                 kind: XrefKind::Definition,
                 symbol_kind: SymbolKind::Identifier,
                 confirmed: true,
+                source: None,
+                source_label: None,
             })
         }
     }
@@ -1364,6 +1368,8 @@ pub fn find_references(
                     kind: XrefKind::Reference,
                     symbol_kind: symbol.kind,
                     confirmed,
+                    source: None,
+                    source_label: None,
                 });
             }
         }

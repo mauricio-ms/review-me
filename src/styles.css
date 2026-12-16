@@ -1376,6 +1376,12 @@ kbd {
   color: var(--accent-violet);
 }
 
+/* Shown when the viewer is reading a read-only external dependency file. */
+.project-viewer-dep {
+  flex: none;
+  color: var(--accent-blue);
+}
+
 /* The file under the tree's cursor, shown but not open (lib/project.ts's previewFile). */
 .project-viewer.is-preview .project-viewer-file {
   font-style: italic;

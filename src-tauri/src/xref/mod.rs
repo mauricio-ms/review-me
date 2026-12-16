@@ -64,6 +64,13 @@ pub struct XrefResult {
     /// Occurrences proven to mean something else are dropped instead of being flagged,
     /// so an unconfirmed result is always worth a look.
     pub confirmed: bool,
+    /// When the target lives outside the originating buffer's revision (an external
+    /// dependency directory, source archive, or `javap` stub), the source and label to
+    /// open it with. `None` means the same revision as the originating buffer.
+    #[serde(default)]
+    pub source: Option<ProjectSource>,
+    #[serde(default)]
+    pub source_label: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize)]
